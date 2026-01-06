@@ -1,0 +1,420 @@
+================================================================
+         CONVERSATION ANALYSIS: PJ - 2024 & 2025
+================================================================
+
+BASIC STATISTICS
+----------------
+Total messages: 15,869
+  You sent: 8,241 (51.9%)
+  PJ sent: 7,628 (48.1%)
+
+Total characters written:
+  You: 263,421 chars
+  PJ: 287,606 chars
+  Avg message length - You: 32.0 chars, PJ: 37.7 chars
+
+================================================================
+TIME PATTERNS
+================================================================
+
+PEAK HOURS: 17:00 (1,367 messages)
+
+BY DAY OF WEEK:
+  Monday:    3,007 (busiest!)
+  Tuesday:    1,953
+  Wednesday:    2,980
+  Thursday:    2,644
+  Friday:    2,229
+  Saturday:    1,454
+  Sunday:    1,602
+
+================================================================
+MONTHLY TRENDS
+================================================================
+2024-01: 2,550 (busiest month!)
+2024-02: 1,647
+2024-03: 1,530
+2024-04: 1,428
+2024-05: 987
+2024-06: 1,212
+2024-07: 697 (quietest in 2024)
+2024-08: 951
+2024-09: 1,127
+2024-10: 1,059
+2024-11: 1,084
+2024-12: 1,597
+
+================================================================
+CONVERSATION DYNAMICS
+================================================================
+
+Who starts conversations (after 3+ hour silence)?
+  You: 363 (55.7%)
+  PJ: 289 (44.3%)
+
+Questions asked (messages with '?'):
+  You: 1,097
+  PJ: 639
+
+'Love you' messages:
+  You: 7
+  PJ: 2
+
+Good morning messages: You: 55, PJ: 30
+
+================================================================
+REACTIONS
+================================================================
+Reaction     You gave   PJ gave   Total
+Loved             486      334     820
+Liked             111      104     215
+Laughed           188      275     463
+Emphasized        110      200     310
+Questioned          3        9      12
+Disliked           14       41      55
+-----------------------------------------
+TOTAL               912      963    1875
+
+================================================================
+WORD ANALYSIS
+================================================================
+
+YOUR TOP WORDS:
+  1. mama: 265
+  2. home: 154
+  3. day: 144
+  4. gomoku: 140
+  5. filler: 138
+  6. hehe: 130
+  7. love: 122
+  8. reversi: 118
+  9. need: 112
+  10. work: 101
+
+PJ'S TOP WORDS:
+  1. day: 171
+  2. work: 164
+  3. gomoku: 145
+  4. filler: 134
+  5. time: 127
+  6. maybe: 125
+  7. reversi: 118
+  8. thanks: 107
+  9. today: 106
+  10. need: 104
+
+================================================================
+EMOJI ANALYSIS
+================================================================
+Total emoji usage:
+  You: 808 emojis
+  PJ: 549 emojis
+
+Heart/love emojis: You: 734, PJ: 267
+
+Your top: ❤ ⚪ 🙂 😊 🙁
+PJ's top: ⚪ 😭 😭😭😭 🙂 🥰
+
+================================================================
+NOTABLE MOMENTS
+================================================================
+TOP 5 BUSIEST DAYS:
+  2024-01-19: 628 messages
+  2024-01-17: 307 messages
+  2024-01-21: 258 messages
+  2024-01-18: 185 messages
+  2024-01-20: 175 messages
+
+================================================================
+Generated on: 2026-01-03
+
+################################################################
+################################################################
+         RESEARCH METHODOLOGY & DATA SOURCES
+################################################################
+################################################################
+
+This section documents the comprehensive research process used
+to extract relationship data from local macOS sources. Use this
+as a reference for recreating or extending the analysis.
+
+================================================================
+1. DATA SOURCES EXPLORED
+================================================================
+
+SUCCESSFUL SOURCES:
+----------------------
+
+1.1 iMessage Database
+    Location: ~/Library/Messages/chat.db
+    Type: SQLite database
+    Access: Requires Full Disk Access for Terminal
+    Data extracted:
+      - Text messages (17,000+ messages)
+      - Timestamps, sender info
+      - Reactions (Loved, Liked, Laughed, etc.)
+      - Message metadata
+
+1.2 FaceTime/Call History Database
+    Location: ~/Library/Application Support/CallHistoryDB/CallHistory.storedata
+    Type: SQLite database
+    Data extracted:
+      - Call records (dates, duration, type)
+      - FaceTime vs regular calls
+      - Missed vs answered calls
+      - Who initiated calls
+
+1.3 Photos Database
+    Location: ~/Pictures/Photos Library.photoslibrary/database/Photos.sqlite
+    Type: SQLite database (~5.5GB)
+    Data extracted:
+      - Face recognition data (ZPERSON, ZDETECTEDFACE tables)
+      - Photo dates and locations (lat/long)
+      - Photos with specific people
+      - Trip identification from GPS clusters
+
+UNSUCCESSFUL/LIMITED SOURCES:
+--------------------------------
+
+1.4 Apple Music
+    Locations checked:
+      - ~/Music/Music/Music Library.musiclibrary/ (encrypted format)
+      - ~/Library/Application Support/Knowledge/knowledgeC.db (limited data)
+      - ~/Library/Application Support/com.apple.MediaPlayer/ (library metadata only)
+      - ~/Library/IntelligencePlatform/Artifacts/appleMusicEvent/ (empty)
+    Result: Play history is stored server-side, not locally accessible
+    Alternative: Request data from privacy.apple.com
+
+1.5 Spotify
+    Result: No local databases found on this system
+
+================================================================
+2. KEY DATABASE SCHEMAS & QUERIES
+================================================================
+
+2.1 iMessage (chat.db)
+--------------------------------
+
+Key tables:
+  - message: All messages with text, dates, is_from_me flag
+  - handle: Contact identifiers (phone numbers, emails)
+  - chat: Conversation threads
+  - chat_message_join: Links messages to chats
+
+CRITICAL NOTE: Messages can be split across multiple join paths!
+  - Method 1: JOIN via handle (m.handle_id = h.rowid)
+    -> Only gets messages FROM that person
+  - Method 2: JOIN via chat_message_join + chat
+    -> Gets full conversation but may miss cross-service messages
+
+ISSUE DISCOVERED: RCS messages store text in 'attributedBody' (binary)
+instead of 'text' field. Required Python extraction:
+
+    # Extract text from attributedBody binary field
+    import re
+    body_str = attributed_body.decode('utf-8', errors='ignore')
+    match = re.search(r'NSString.{1,20}?(.{2,500}?)'
+                      r'(?:NSDictionary|NSNumber|$)', body_str)
+
+Basic message query:
+    SELECT
+        datetime(m.date/1000000000 + 978307200, 'unixepoch', 'localtime'),
+        m.is_from_me,
+        m.text
+    FROM message m
+    JOIN handle h ON m.handle_id = h.rowid
+    WHERE h.id = '+1XXXXXXXXXX'
+
+Full conversation query (both sides):
+    SELECT datetime(m.date/1000000000 + 978307200, 'unixepoch', 'localtime'),
+           m.is_from_me, m.text
+    FROM message m
+    JOIN chat_message_join cmj ON m.rowid = cmj.message_id
+    JOIN chat c ON cmj.chat_id = c.rowid
+    WHERE c.chat_identifier = '+1XXXXXXXXXX'
+
+Date conversion formula:
+    datetime(m.date/1000000000 + 978307200, 'unixepoch', 'localtime')
+    - Divide by 1,000,000,000 (nanoseconds to seconds)
+    - Add 978307200 (Apple epoch offset from Unix epoch)
+
+2.2 Call History (CallHistory.storedata)
+----------------------------------------
+
+Key table: ZCALLRECORD
+
+Important columns:
+  - ZDATE: Timestamp (Apple epoch)
+  - ZDURATION: Call duration in seconds
+  - ZORIGINATED: 1 = outgoing, 0 = incoming
+  - ZANSWERED: 1 = answered, 0 = missed
+  - ZCALLTYPE: 1 = audio, 8 = FaceTime video, 16 = other
+  - ZADDRESS: Phone number
+
+Query example:
+    SELECT
+        datetime(ZDATE + 978307200, 'unixepoch', 'localtime'),
+        ZDURATION, ZORIGINATED, ZANSWERED, ZCALLTYPE
+    FROM ZCALLRECORD
+    WHERE ZADDRESS LIKE '%XXXXXXXXXX%'
+
+2.3 Photos Database (Photos.sqlite)
+-----------------------------------
+
+Key tables:
+  - ZASSET: All photos/videos with dates, locations
+  - ZPERSON: Named people (face recognition)
+  - ZDETECTEDFACE: Face instances in photos
+
+Important columns:
+  - ZASSET.ZDATECREATED: Photo timestamp
+  - ZASSET.ZLATITUDE, ZLONGITUDE: GPS coordinates
+  - ZPERSON.ZDISPLAYNAME, ZFULLNAME: Person names
+  - ZPERSON.ZFACECOUNT: Number of photos with this person
+  - ZDETECTEDFACE.ZPERSONFORFACE: Links face to person
+  - ZDETECTEDFACE.ZASSETFORFACE: Links face to photo
+
+Find photos with a specific person:
+    SELECT datetime(a.ZDATECREATED + 978307200, 'unixepoch', 'localtime'),
+           a.ZLATITUDE, a.ZLONGITUDE
+    FROM ZDETECTEDFACE df
+    JOIN ZASSET a ON df.ZASSETFORFACE = a.Z_PK
+    WHERE df.ZPERSONFORFACE = [PERSON_ID]
+      AND a.ZTRASHEDSTATE = 0
+
+Find photos with TWO people together:
+    SELECT a.Z_PK, a.ZDATECREATED
+    FROM ZASSET a
+    WHERE a.Z_PK IN (SELECT ZASSETFORFACE FROM ZDETECTEDFACE WHERE ZPERSONFORFACE = [ID1])
+      AND a.Z_PK IN (SELECT ZASSETFORFACE FROM ZDETECTEDFACE WHERE ZPERSONFORFACE = [ID2])
+
+Location clustering for trip identification:
+    SELECT ROUND(ZLATITUDE, 1), ROUND(ZLONGITUDE, 1), COUNT(*)
+    FROM ZASSET
+    GROUP BY 1, 2
+    HAVING COUNT(*) > 10
+
+================================================================
+3. ANALYSIS TECHNIQUES
+================================================================
+
+3.1 Sentiment Analysis (Simple)
+-------------------------------
+Word-based approach using predefined lists:
+  - Positive: love, happy, great, amazing, thank, thanks, hope, etc.
+  - Negative: sad, sorry, upset, angry, worried, stressed, etc.
+  - Love expressions: love, miss, baby, heart, etc.
+
+Formula: positivity_score = positive / (positive + negative) * 100
+
+3.2 Conversation Dynamics
+-------------------------
+- "Who texts first": First message after 3+ hour gap
+- "Double-texting": Consecutive messages from same sender
+- Questions: Messages containing '?'
+- Reactions: Messages starting with Liked/Loved/Laughed/etc.
+
+3.3 Trip Identification from Photos
+-----------------------------------
+1. Extract lat/long rounded to 1 decimal place
+2. Group by month + location cluster
+3. Map coordinates to cities using known reference points:
+   - (37.8, -122.5) = San Francisco
+   - (-33.9, 151.2) = Sydney, Australia
+   - (20.7, -156.9) = Maui, Hawaii
+   etc.
+
+3.4 Emoji Extraction
+--------------------
+Regex pattern for comprehensive emoji matching:
+    emoji_pattern = re.compile("["
+        "\U0001F600-\U0001F64F"  # emoticons
+        "\U0001F300-\U0001F5FF"  # symbols & pictographs
+        "\U0001F680-\U0001F6FF"  # transport & map
+        "\U0001F900-\U0001F9FF"  # supplemental
+        "\U0001FA00-\U0001FAFF"  # extended
+        "\U00002600-\U000026FF"  # misc symbols
+        "]+", flags=re.UNICODE)
+
+================================================================
+4. FILES GENERATED
+================================================================
+
+~/Claude-Projects/pj-marco-wrapped/research/stats/
+├── analysis_summary.txt      - This file (2024 stats + methodology)
+├── 2025_wrapped_stats.txt    - 2025 "Wrapped" style summary
+├── conversation_2024_2025.csv - Full messages export (CSV)
+└── conversation_2024_2025.txt - Full messages export (readable)
+
+================================================================
+5. TROUBLESHOOTING & LESSONS LEARNED
+================================================================
+
+Issue 1: Missing messages in 2025
+  Problem: Only ~1,500 messages found for 2025 initially
+  Cause: RCS messages store text in 'attributedBody' not 'text'
+  Solution: Python extraction from binary plist data
+  Result: Recovered 17,000+ messages
+
+Issue 2: One-sided conversation data
+  Problem: Query only returned messages FROM contact
+  Cause: Using handle join instead of chat_message_join
+  Solution: Use chat-based join for full conversation
+
+Issue 3: Gaps appearing as "silence"
+  Problem: Large gaps (77 days) appeared in 2025
+  Reality: Australia trip - they were together in person!
+  Lesson: Cross-reference with photo location data
+
+Issue 4: Apple Music data not accessible
+  Problem: No play history in local databases
+  Cause: Apple stores this server-side only
+  Alternative: privacy.apple.com data request
+
+Issue 5: Sender attribution flipped in initial analysis
+  Problem: Initial wrapped stats showed PJ sending 57% vs You 43%
+  Cause: is_from_me flag was misinterpreted in some calculations
+  Solution: Direct database verification confirmed is_from_me=1 means YOU sent it
+  Result: Corrected to You 53%, PJ 47%
+
+Issue 6: Reaction messages counted in word analysis
+  Problem: "loved" appeared as top word with 748 occurrences
+  Cause: Reaction messages like "Loved [quoted text]" were included
+  Solution: Filter messages starting with reaction prefixes before word analysis
+  Note: iMessage uses curly quotes (U+201C) not ASCII quotes in reactions
+
+Issue 7: URL components appearing in word counts
+  Problem: "https", "com", "status", "tiktok" appearing as top words
+  Cause: URLs not stripped before word tokenization
+  Solution: Remove URLs before word extraction, add technical terms to stop words
+
+Issue 8: Incorrect streak calculation
+  Problem: Initial analysis showed 216-day streak
+  Cause: Calculation error or different methodology
+  Reality: 120 days is correct (May 31 - Sep 27, 2025)
+  Note: 30-day gap in May was Australia trip (together in person)
+
+================================================================
+6. POTENTIAL FUTURE ENHANCEMENTS
+================================================================
+
+Additional data sources to explore:
+  - Calendar.app: ~/Library/Calendars/
+  - Notes.app: ~/Library/Group Containers/group.com.apple.notes/
+  - Safari history: ~/Library/Safari/History.db
+  - Screen Time: ~/Library/Application Support/Knowledge/knowledgeC.db
+  - Reminders: ~/Library/Reminders/
+  - Health data (from iPhone backup)
+  - Spotify data export (request from spotify.com)
+  - Instagram/social media data exports
+
+Analysis extensions:
+  - Response time analysis (how fast do you reply?)
+  - Conversation initiation patterns by time of day
+  - Topic modeling using NLP
+  - Photo facial expression analysis
+  - Shared location history from Find My
+
+================================================================
+END OF DOCUMENTATION
+================================================================

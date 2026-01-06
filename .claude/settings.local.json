@@ -1,0 +1,31 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx create-next-app@latest:*)",
+      "Bash(mkdir:*)",
+      "Bash(npm run dev:*)",
+      "Bash(cat:*)",
+      "WebSearch",
+      "mcp__figma__get_figma_data",
+      "mcp__figma__download_figma_images",
+      "Bash(npm install:*)",
+      "Bash(open http://localhost:3000)",
+      "Bash(npm init:*)",
+      "Bash(npx tsc:*)",
+      "Bash(npx next dev:*)",
+      "Bash(mv:*)",
+      "Bash(curl:*)",
+      "Bash(lsof:*)",
+      "Bash(sips:*)",
+      "Bash(find:*)",
+      "Bash(for f in \"/Users/marcosevilla/Claude-Projects/pj-marco-wrapped/public/images/main-title/\"*.png)",
+      "Bash(do echo \"=== $f ===\")",
+      "Bash(done)",
+      "Bash(ls:*)",
+      "Bash(python3:*)",
+      "Bash(npm run build:*)",
+      "Bash(git init:*)",
+      "Bash(git remote add:*)"
+    ]
+  }
+}

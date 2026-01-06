@@ -1,0 +1,587 @@
+@import "tailwindcss";
+
+:root {
+  --background: #0a0a0a;
+  --foreground: #ffffff;
+
+  /* Dynamic viewport height for iOS Safari compatibility */
+  --vh: 1vh;
+  --app-height: 100vh;
+
+  /* ===========================================
+     DESIGN SYSTEM - Typography Scale
+     =========================================== */
+
+  /* Stat Numbers - Big impactful numbers */
+  --font-stat: 3.75rem;
+  --font-stat-weight: 600;
+  --font-stat-tracking: -0.02em;
+  --font-stat-line-height: 1;
+
+  /* Section Headers - Slide titles */
+  --font-header: 1.25rem;
+  --font-header-weight: 600;
+  --font-header-tracking: 0.05em;
+  --font-header-line-height: 1.3;
+
+  /* Body Text - Main content */
+  --font-body: 1.125rem;
+  --font-body-weight: 400;
+  --font-body-tracking: 0;
+  --font-body-line-height: 1.5;
+
+  /* Labels - Small descriptive text */
+  --font-label: 0.875rem;
+  --font-label-weight: 500;
+  --font-label-tracking: 0.02em;
+  --font-label-line-height: 1.4;
+
+  /* Caption - Smallest text, hints */
+  --font-caption: 0.75rem;
+  --font-caption-weight: 500;
+  --font-caption-tracking: 0.05em;
+  --font-caption-line-height: 1.4;
+
+  /* ===========================================
+     DESIGN SYSTEM - Text Colors
+     =========================================== */
+
+  /* Primary text color */
+  --text-primary: #272727;
+  --text-secondary: rgba(39, 39, 39, 0.85);
+  --text-tertiary: rgba(39, 39, 39, 0.6);
+
+  /* Legacy light theme (keeping for compatibility) */
+  --text-primary-light: #272727;
+  --text-secondary-light: rgba(39, 39, 39, 0.85);
+  --text-tertiary-light: rgba(39, 39, 39, 0.6);
+
+  /* Legacy dark theme (keeping for compatibility) */
+  --text-primary-dark: #272727;
+  --text-secondary-dark: rgba(39, 39, 39, 0.85);
+  --text-tertiary-dark: rgba(39, 39, 39, 0.6);
+
+  /* ===========================================
+     DESIGN SYSTEM - Background
+     =========================================== */
+  --bg-primary: #EFEFEA;
+  --bg-dark: #272727;
+
+  /* ===========================================
+     DESIGN SYSTEM - Dark Theme Text Colors
+     =========================================== */
+  --text-on-dark-primary: #EFEFEA;
+  --text-on-dark-secondary: rgba(239, 239, 234, 0.85);
+  --text-on-dark-tertiary: rgba(239, 239, 234, 0.6);
+
+  /* ===========================================
+     DESIGN SYSTEM - Button Colors
+     =========================================== */
+  --button-bg-primary: #FB9723;
+
+  /* ===========================================
+     DESIGN SYSTEM - Spacing
+     =========================================== */
+
+  --space-page-x: 1.5rem;        /* 24px - horizontal page padding */
+  --space-page-top: 4rem;        /* 64px - top padding */
+  --space-page-bottom: 2rem;     /* 32px - bottom padding */
+  --space-section: 1.5rem;       /* 24px - between sections */
+  --space-element: 1rem;         /* 16px - between related elements */
+  --space-tight: 0.5rem;         /* 8px - tight spacing */
+
+  /* ===========================================
+     DESIGN SYSTEM - Animation Timing
+     =========================================== */
+
+  --anim-fast: 0.3s;
+  --anim-medium: 0.5s;
+  --anim-slow: 0.8s;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);
+
+  /* ===========================================
+     DESIGN SYSTEM - Interactive Elements
+     =========================================== */
+
+  --button-radius: 9999px;       /* fully rounded */
+  --button-padding-x: 1.5rem;
+  --button-padding-y: 0.75rem;
+  --nav-arrow-size: 2.5rem;      /* 40px */
+  --nav-arrow-bg: rgba(255, 255, 255, 0.2);
+  --nav-arrow-bg-disabled: rgba(255, 255, 255, 0.1);
+  --dot-size: 0.5rem;            /* 8px */
+  --dot-active-scale: 1.3;
+
+  /* ===========================================
+     Section color palettes
+     =========================================== */
+
+  /* Intro */
+  --intro-primary: #8B5CF6;
+  --intro-secondary: #EC4899;
+  --intro-accent: #FFFFFF;
+  --intro-pop: #84CC16;
+
+  /* Travel */
+  --travel-primary: #F97316;
+  --travel-secondary: #FACC15;
+  --travel-accent: #FEF3C7;
+  --travel-pop: #DC2626;
+
+  /* Movies */
+  --movies-primary: #1E1B4B;
+  --movies-secondary: #2D2A5E;
+  --movies-accent: #F5F5F4;
+  --movies-pop: #FDE047;
+
+  /* Concerts */
+  --concerts-primary: #0A0A0A;
+  --concerts-secondary: #22C55E;
+  --concerts-accent: #FFFFFF;
+  --concerts-pop: #3B82F6;
+
+  /* Weddings */
+  --weddings-primary: #FDF2F8;
+  --weddings-secondary: #E11D48;
+  --weddings-accent: #1C1917;
+  --weddings-pop: #D4AF37;
+
+  /* Relationship */
+  --relationship-primary: #7F1D1D;
+  --relationship-secondary: #FECACA;
+  --relationship-accent: #FFFBEB;
+  --relationship-pop: #CA8A04;
+
+  /* Finale */
+  --finale-primary: #0EA5E9;
+  --finale-secondary: #10B981;
+  --finale-accent: #FFFFFF;
+  --finale-pop: #FBBF24;
+
+  /* Messages (black theme) */
+  --messages-bg: #000000;
+  --messages-accent: #7600c4;
+  --messages-accent-secondary: #f57ac4;
+}
+
+/* Use dvh where supported for accurate mobile viewport */
+@supports (height: 100dvh) {
+  :root {
+    --app-height: 100dvh;
+  }
+}
+
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Prevent pull-to-refresh and overscroll */
+html, body {
+  overscroll-behavior: none;
+  touch-action: pan-x pan-y;
+}
+
+/* Safe area handling for notch devices */
+.safe-area-top {
+  padding-top: env(safe-area-inset-top, 20px);
+}
+
+.safe-area-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 20px);
+}
+
+/* Animations */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in-scale {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes progress-fill {
+  from {
+    width: 0%;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+@keyframes pulse-soft {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.7;
+  }
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes scroll-left {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes scroll-right {
+  0% {
+    transform: translateX(-50%);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+@keyframes banner-scroll-left {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes banner-scroll-right {
+  0% {
+    transform: translateX(-50%);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.3s ease-out forwards;
+}
+
+.animate-fade-in-up {
+  animation: fade-in-up 0.5s ease-out forwards;
+}
+
+.animate-fade-in-scale {
+  animation: fade-in-scale 0.3s ease-out forwards;
+}
+
+.animate-pulse-soft {
+  animation: pulse-soft 2s ease-in-out infinite;
+}
+
+.animate-float {
+  animation: float 3s ease-in-out infinite;
+}
+
+.animate-scroll-left {
+  animation: scroll-left 20s linear infinite;
+}
+
+.animate-scroll-right {
+  animation: scroll-right 20s linear infinite;
+}
+
+/* Stagger delays for sequential animations */
+.stagger-1 { animation-delay: 0.1s; }
+.stagger-2 { animation-delay: 0.2s; }
+.stagger-3 { animation-delay: 0.3s; }
+.stagger-4 { animation-delay: 0.4s; }
+.stagger-5 { animation-delay: 0.5s; }
+
+/* ===========================================
+   DESIGN SYSTEM - Typography Utilities
+   =========================================== */
+
+/* Stat numbers - big impactful numbers */
+.ds-stat {
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-size: var(--font-stat);
+  font-weight: var(--font-stat-weight);
+  letter-spacing: var(--font-stat-tracking);
+  line-height: var(--font-stat-line-height);
+}
+
+/* Section headers */
+.ds-header {
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-size: var(--font-header);
+  font-weight: var(--font-header-weight);
+  letter-spacing: var(--font-header-tracking);
+  line-height: var(--font-header-line-height);
+}
+
+/* Body text */
+.ds-body {
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-size: var(--font-body);
+  font-weight: var(--font-body-weight);
+  letter-spacing: var(--font-body-tracking);
+  line-height: var(--font-body-line-height);
+}
+
+/* Labels */
+.ds-label {
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-size: var(--font-label);
+  font-weight: var(--font-label-weight);
+  letter-spacing: var(--font-label-tracking);
+  line-height: var(--font-label-line-height);
+}
+
+/* Captions */
+.ds-caption {
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-size: var(--font-caption);
+  font-weight: var(--font-caption-weight);
+  letter-spacing: var(--font-caption-tracking);
+  line-height: var(--font-caption-line-height);
+}
+
+/* ===========================================
+   DESIGN SYSTEM - Text Colors
+   =========================================== */
+
+/* Default (for light backgrounds - dark text) */
+.ds-text-primary { color: var(--text-primary-light); }
+.ds-text-secondary { color: var(--text-secondary-light); }
+.ds-text-tertiary { color: var(--text-tertiary-light); }
+
+/* Legacy dark theme class names (for light backgrounds) */
+.ds-text-primary-dark { color: var(--text-primary-dark); }
+.ds-text-secondary-dark { color: var(--text-secondary-dark); }
+.ds-text-tertiary-dark { color: var(--text-tertiary-dark); }
+
+/* On dark backgrounds (light text) */
+.ds-text-on-dark { color: var(--text-on-dark-primary); }
+.ds-text-on-dark-secondary { color: var(--text-on-dark-secondary); }
+.ds-text-on-dark-tertiary { color: var(--text-on-dark-tertiary); }
+
+/* ===========================================
+   DESIGN SYSTEM - Interactive Elements
+   =========================================== */
+
+/* Primary button */
+.ds-button {
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-size: 1rem;
+  font-weight: 600;
+  padding: var(--button-padding-y) var(--button-padding-x);
+  border-radius: var(--button-radius);
+  border: none;
+  cursor: pointer;
+  transition: all var(--anim-fast) ease-out;
+}
+
+.ds-button-primary {
+  background-color: var(--button-bg-primary);
+  color: #FFFFFF;
+}
+
+.ds-button-primary:disabled {
+  background-color: rgba(0, 0, 0, 0.3);
+  cursor: not-allowed;
+}
+
+.ds-button-secondary {
+  background-color: transparent;
+  color: var(--text-primary-dark);
+  border: 2px solid var(--text-primary-dark);
+}
+
+/* Navigation arrows */
+.ds-nav-arrow {
+  width: var(--nav-arrow-size);
+  height: var(--nav-arrow-size);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background-color: var(--nav-arrow-bg);
+  transition: all var(--anim-fast) ease-out;
+  cursor: pointer;
+  border: none;
+}
+
+.ds-nav-arrow:disabled {
+  background-color: var(--nav-arrow-bg-disabled);
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+/* Pagination dots */
+.ds-dot {
+  width: var(--dot-size);
+  height: var(--dot-size);
+  border-radius: 50%;
+  background-color: var(--text-tertiary-light);
+  transition: all var(--anim-fast) ease-out;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+.ds-dot-active {
+  background-color: var(--text-primary-light);
+  transform: scale(var(--dot-active-scale));
+}
+
+/* ===========================================
+   DESIGN SYSTEM - Spacing Utilities
+   =========================================== */
+
+.ds-page-padding {
+  padding-left: var(--space-page-x);
+  padding-right: var(--space-page-x);
+}
+
+.ds-page-top {
+  padding-top: var(--space-page-top);
+}
+
+.ds-page-bottom {
+  padding-bottom: var(--space-page-bottom);
+}
+
+/* ===========================================
+   Legacy Typography utilities (keeping for compatibility)
+   =========================================== */
+
+.text-display-xl {
+  font-size: clamp(48px, 15vw, 72px);
+  line-height: 1.0;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.text-display-lg {
+  font-size: clamp(36px, 10vw, 48px);
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+.text-display-md {
+  font-size: clamp(28px, 8vw, 36px);
+  line-height: 1.2;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+
+.text-heading {
+  font-size: clamp(20px, 6vw, 24px);
+  line-height: 1.3;
+  font-weight: 600;
+}
+
+.text-body-lg {
+  font-size: clamp(16px, 4.5vw, 18px);
+  line-height: 1.5;
+  font-weight: 500;
+}
+
+.text-body {
+  font-size: clamp(14px, 4vw, 16px);
+  line-height: 1.5;
+  font-weight: 400;
+}
+
+.text-caption {
+  font-size: clamp(12px, 3.5vw, 14px);
+  line-height: 1.4;
+  font-weight: 500;
+}
+
+/* Solid backgrounds for sections */
+.bg-intro {
+  background: var(--bg-primary);
+}
+
+.bg-travel {
+  background: var(--bg-primary);
+}
+
+.bg-movies {
+  background: var(--bg-primary);
+}
+
+.bg-concerts {
+  background: var(--bg-primary);
+}
+
+.bg-weddings {
+  background: var(--bg-primary);
+}
+
+.bg-relationship {
+  background: var(--bg-primary);
+}
+
+.bg-finale {
+  background: var(--bg-primary);
+}
+
+/* Touch feedback */
+.touch-feedback:active {
+  opacity: 0.9;
+  transform: scale(0.98);
+}
+
+/* Hide scrollbar but allow scrolling */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}

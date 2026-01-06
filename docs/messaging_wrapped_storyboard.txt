@@ -1,0 +1,350 @@
+d================================================================================
+                    MESSAGING WRAPPED STORYBOARD
+                         Ideas & Metrics
+================================================================================
+
+--------------------------------------------------------------------------------
+ACT 1: THE HOOK
+--------------------------------------------------------------------------------
+
+Slide 1: "The Numbers Are In"
+- Type: Title Slide
+- Vibe: Dramatic intro, building anticipation
+- Copy: "Your Messages" / "Wrapped" / "2025"
+
+Slide 2: Big Stat - Total Messages
+- Type: Stat Slide (animated counter)
+- Number: 16,988
+- Label: "messages sent"
+- Sublabel: "That's basically a novel"
+
+Slide 3: The Split - Who Talks More
+- Type: Comparison/Split Slide
+- Left: You: 7,294 (43%)
+- Right: PJ: 9,694 (57%)
+- Witty caption: "PJ has a lot to say"
+
+--------------------------------------------------------------------------------
+ACT 2: THE STREAK
+--------------------------------------------------------------------------------
+
+Slide 4: The Streak
+- Type: Stat Slide (fire emoji, pulsing)
+- Number: 216
+- Label: "day streak"
+- Sublabel: "You never ran out of things to say"
+
+Slide 5: Daily Average
+- Type: Stat Slide
+- Number: 48
+- Label: "messages per day"
+- Sublabel: "Some days way more"
+
+--------------------------------------------------------------------------------
+ACT 3: THE MYSTERY OF MAY
+--------------------------------------------------------------------------------
+
+Slide 6: Monthly Bar Chart Tease
+- Type: Visual slide with animated bars
+- Show monthly breakdown with May clearly the lowest
+- Caption: "Wait... what happened in May?"
+
+Slide 7: The Australia Reveal
+- Type: Photo Hero + Quote
+- Visual: Australia trip photo
+- Copy: "You were too busy exploring together"
+- Sublabel: "159 messages. 9 days of silence. Your biggest adventure."
+
+--------------------------------------------------------------------------------
+ACT 4: EMOJI PERSONALITIES
+--------------------------------------------------------------------------------
+
+Slide 8: Emoji Wrapped Title
+- Type: Title Card
+- Copy: "Emoji Wrapped" / "Who are you, really?"
+
+Slide 9: Your #1 Emoji
+- Type: Big Stat with emoji
+- Giant: heart emoji
+- Label: "Your #1 emoji"
+- Sublabel: "75 times - you wear your heart on your sleeve"
+
+Slide 10: PJ's #1 Emoji
+- Type: Big Stat with emoji
+- Giant: crying emoji
+- Label: "PJ's #1 emoji"
+- Sublabel: "101 times - drama queen energy"
+
+Slide 11: Emoji Showdown
+- Type: Comparison/Split
+- Your Top 5 vs. PJ's Top 5
+- Caption: "Heart-sender meets expressive king"
+
+YOUR TOP 5:                      PJ'S TOP 5:
+1. heart x 75                    1. crying x 101
+2. crying x 27                   2. slight smile x 45
+3. slight smile x 26             3. crying x3 x 23
+4. frown x 25                    4. heart x 22
+5. crying x3 x 18                5. heart hands x 16
+
+--------------------------------------------------------------------------------
+ACT 5: WORDS THAT DEFINE YOU
+--------------------------------------------------------------------------------
+
+Slide 12: Word Wrapped Title
+- Type: Title Card
+- Copy: "Word Wrapped"
+
+Slide 13: Shared Language
+- Type: List with callouts
+- Top shared words: "loved" (748 combined), "status" (627), "tiktok" (389)
+- Caption: "The words you speak most together"
+
+Slide 14: Your Signature Words
+- Type: Quote/Callout
+- Your words: "mamaii", "lalaii", "cookieii", "okie"
+- Witty caption: "Certified soft"
+
+Slide 15: PJ's Signature Words
+- Type: Quote/Callout
+- His words: "marco" (54x more!), "yall", "prob"
+- Witty caption: "He literally can't stop saying your name"
+
+--------------------------------------------------------------------------------
+ACT 6: LOVE IN NUMBERS
+--------------------------------------------------------------------------------
+
+Slide 16: Positivity Score
+- Type: Big Stat (gauge visual)
+- Number: 83.4%
+- Label: "positivity score"
+- Sublabel: "Your vibe check passed"
+
+Slide 17: Love Phrases
+- Type: List/Stats
+- "I love you" - You: 15, PJ: 12
+- "Good morning" - You: 41, PJ: 30
+- Caption: "The good morning person: Marco"
+
+Slide 18: Who Texts First
+- Type: Comparison Slide
+- PJ: 67% | You: 33%
+- Caption: "He's thinking about you first thing"
+
+--------------------------------------------------------------------------------
+ACT 7: TIME & RHYTHM
+--------------------------------------------------------------------------------
+
+Slide 19: Peak Hour
+- Type: Stat + Clock visual
+- Time: 3 PM
+- 1,385 messages
+- Caption: "Your golden hour for conversation"
+
+Slide 20: Night Owls
+- Type: Stat Slide
+- Number: 380
+- Label: "late night messages"
+- Sublabel: "12-4am - when the real convos happen"
+
+Slide 21: Busiest Day
+- Type: Calendar visual
+- June 11: 240 messages
+- Caption: "What was going on??"
+
+--------------------------------------------------------------------------------
+ACT 8: CALLING VS. TEXTING
+--------------------------------------------------------------------------------
+
+Slide 22: Call Stats
+- Type: Comparison Slide
+- 17k texts vs. 86 calls
+- Caption: "You're texters, not callers"
+
+Slide 23: The Call Attempts
+- Type: Stat with humor
+- Connection rate: 12%
+- Caption: "You two are BUSY"
+
+Slide 24: Longest Call
+- Type: Photo/Memory Slide
+- Dec 13: 31 minutes
+- Caption: "When you finally connected"
+
+--------------------------------------------------------------------------------
+ACT 9: THE FULL PICTURE
+--------------------------------------------------------------------------------
+
+Slide 25: By the Numbers Recap
+- Type: Multi-stat summary
+- 16,988 messages
+- 3,058 photos of PJ
+- 1,324 photos together
+- 8 trips
+- 216-day streak
+
+Slide 26: Your Texting Personality
+- Type: "Certificate" style slide
+- "Marco: The Heart-Sender"
+- Traits: 137 hearts, 926 questions, 41 good mornings
+
+Slide 27: PJ's Texting Personality
+- Type: "Certificate" style slide
+- "PJ: The Expressive One"
+- Traits: 67% first texts, TikTok sharer, says your name 54x more
+
+--------------------------------------------------------------------------------
+FINALE: THE PAYOFF
+--------------------------------------------------------------------------------
+
+Flows naturally into the existing finale slide with the heartfelt message
+about 2026.
+
+
+================================================================================
+                         KEY METRICS REFERENCE
+================================================================================
+
+METRIC                          VALUE           WHY IT'S COMPELLING
+--------------------------------------------------------------------------------
+Total messages                  16,988          Huge number, shows commitment
+You sent                        7,294 (43%)
+PJ sent                         9,694 (57%)     He talks more!
+Total characters typed          673,825
+Streak                          216 days        Impressive dedication
+Days with messages              353/365         Only 12 days without!
+Average per day                 48.1 messages
+
+MONTHLY BREAKDOWN:
+January                         470
+February                        1,272
+March                           1,496
+April                           1,733
+May                             159             AUSTRALIA TRIP - lowest month!
+June                            1,999
+July                            1,955
+August                          2,000           PEAK MONTH
+September                       1,396
+October                         1,168
+November                        1,718
+December                        1,622
+
+EMOJI STATS:
+Your #1 emoji                   heart (75x)     Personality reveal
+PJ's #1 emoji                   crying (101x)   Hilarious contrast
+Total emojis you sent           403
+Total emojis PJ sent            606
+Heart emojis you sent           137             You're the heart-sender!
+Heart emojis PJ sent            62
+
+WORD STATS:
+Top shared word                 "loved"         You: 349, PJ: 399
+"status" mentions               627 combined    Gaming together!
+"tiktok" mentions               389 combined
+PJ says "marco"                 54x more        He says your name constantly!
+
+SENTIMENT:
+Positivity score                83.4%           Feel-good validation
+Positive vibes                  You: 775, PJ: 1,249
+Love expressions                You: 389, PJ: 400
+"I love you"                    You: 15x, PJ: 12x
+"Good morning"                  You: 41x, PJ: 30x    You're the morning person
+"Thank you"                     You: 5x, PJ: 24x     PJ is more grateful!
+
+TIME STATS:
+Peak texting hour               3 PM (1,385 messages)
+Late night (12-4am)             380 messages
+Early bird (5-8am)              1,167 messages
+Busiest day of week             Wednesday (3,448 messages)
+Busiest single day              June 11 (240 messages)
+
+WHO TEXTS FIRST:
+PJ                              67%             He's thinking about you!
+You                             33%
+
+CALL STATS:
+Total call attempts             86
+Connected calls                 10
+Connection rate                 ~12%            You two are busy!
+Total talk time                 2.4 hours (142 min)
+Average call length             4.3 minutes
+Longest call                    Dec 13: 31 minutes
+Peak call hour                  8 PM
+December calls                  34              Calling each other more!
+
+FUN FACTS:
+Questions asked                 You: 926, PJ: 710    You're curious!
+Exclamations                    You: 453, PJ: 849    PJ is more excitable
+Laughing moments                You: 138, PJ: 210
+TikTok links shared             402
+
+PHOTO STATS:
+Photos with PJ                  3,058
+Photos TOGETHER                 1,324
+Most photos month               May (451) - Australia!
+Top photo day                   Jul 20 in Maui (92 photos)
+
+TRIPS TOGETHER:
+1. February - Las Vegas
+2. March - Puerto Vallarta, Mexico
+3. March - Napa Wine Country
+4. April - New York City
+5. May - Sydney + Melbourne, Australia
+6. May - Kauai + Oahu, Hawaii
+7. July - Maui, Hawaii
+8. August - San Diego
+
+Total trips: 8
+
+
+================================================================================
+                      PERSONALITY SUMMARIES
+================================================================================
+
+MARCO'S TEXTING PERSONALITY:
+- The Heart-Sender (137 hearts)
+- The Curious One (926 questions)
+- The Good Morning Person (41 good mornings)
+
+PJ'S TEXTING PERSONALITY:
+- The Expressive One (101 crying emojis)
+- The Conversation Starter (67% first texts)
+- The TikTok Sharer
+
+SHARED VIBES:
+- Still gaming together (627 "status" mentions)
+- Sharing laughs (348 combined laughing moments)
+- 216-day texting streak
+- 83.4% positivity score
+
+
+================================================================================
+                         STORY HOOKS
+================================================================================
+
+1. THE MAY MYSTERY
+   - May was the lowest texting month (159 messages)
+   - But it was the HIGHEST photo month (451 photos)
+   - Reason: 9 days together in Australia!
+   - "The lowest texting month was your biggest adventure"
+
+2. TEXTERS NOT CALLERS
+   - 17k texts vs 86 calls
+   - Only 12% connection rate on calls
+   - But December saw 34 calls - calling each other more!
+
+3. THE NAME-SAYER
+   - PJ says "marco" 54x more than you say "PJ"
+   - He literally can't stop saying your name
+
+4. HEART VS TEARS
+   - Your emoji: heart (love)
+   - His emoji: crying (dramatic)
+   - Perfect contrast for visual
+
+5. THE MORNING PERSON
+   - You say "good morning" 41x vs his 30x
+   - You're the one who starts the day
+
+
+================================================================================
