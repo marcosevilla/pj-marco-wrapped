@@ -2,7 +2,8 @@
 
 import React, { useState, useCallback, useEffect, useRef } from 'react';
 import gsap from 'gsap';
-import EndScreen from './EndScreen';
+import AudioToggle from './AudioToggle';
+import { CONTAINER_ANIMATIONS } from '@/config/animations';
 
 export interface SlideConfig {
   id: string;
@@ -46,14 +47,72 @@ interface StoryContainerProps {
 // Default background color if slide doesn't specify one
 const DEFAULT_BG_COLOR = '#000000';
 
+// Audio track configuration
+type AudioTrack = 'easyToFall' | 'iPodTouch' | 'blackpink';
+
+const AUDIO_CONFIG = {
+  easyToFall: {
+    src: '/EASY TO FALL.mp3',
+    startTime: 35,
+  },
+  iPodTouch: {
+    src: '/IPOD TOUCH.mp3',
+    startTime: 25,
+  },
+  blackpink: {
+    src: '/BLACKPINK - 뛰어(JUMP) MV.mp3',
+    startTime: 42,
+  },
+} as const;
+
+// Slide IDs that trigger track changes
+const IPOD_TOUCH_TRIGGER_SLIDE = 'imessage-2';
+// Blackpink removed - iPod Touch now plays through to the end
+const TRACK_FADE_DURATION = 400; // Fade duration for both in and out (ms)
+const SILENCE_GAP = 100; // Brief silence between tracks in ms
+
+// Helper to wait for audio to be ready
+const waitForAudioReady = (audio: HTMLAudioElement): Promise<void> => {
+  return new Promise((resolve) => {
+    // readyState 3 = HAVE_FUTURE_DATA, 4 = HAVE_ENOUGH_DATA
+    if (audio.readyState >= 3) {
+      resolve();
+      return;
+    }
+    const onReady = () => {
+      audio.removeEventListener('canplaythrough', onReady);
+      audio.removeEventListener('loadeddata', onReady);
+      resolve();
+    };
+    audio.addEventListener('canplaythrough', onReady);
+    audio.addEventListener('loadeddata', onReady);
+    // Also add a timeout fallback in case events don't fire
+    setTimeout(() => {
+      audio.removeEventListener('canplaythrough', onReady);
+      audio.removeEventListener('loadeddata', onReady);
+      resolve();
+    }, 2000);
+  });
+};
+
 export default function StoryContainer({ slides }: StoryContainerProps) {
   const [currentSlide, setCurrentSlide] = useState(0);
-  const [showEnd, setShowEnd] = useState(false);
   const [, forceUpdate] = useState(0);
   const [bgColor, setBgColor] = useState(() => slides[0]?.backgroundColor || DEFAULT_BG_COLOR);
   const [swipeLocked, setSwipeLocked] = useState(true); // Start locked until intro animation completes
-  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const [isAudioPlaying, setIsAudioPlaying] = useState(false); // Audio state (starts playing after CTA)
+  const [showAudioToggle, setShowAudioToggle] = useState(false); // Show toggle after intro
+  const [activeTrack, setActiveTrack] = useState<AudioTrack>('easyToFall');
+
+  // Audio refs for all tracks
+  const audioRefs = useRef<{ easyToFall: HTMLAudioElement | null; iPodTouch: HTMLAudioElement | null; blackpink: HTMLAudioElement | null }>({
+    easyToFall: null,
+    iPodTouch: null,
+    blackpink: null,
+  });
   const hasStartedAudioRef = useRef(false);
+  const isCrossfadingRef = useRef(false);
+  const tracksPrimedRef = useRef<Set<AudioTrack>>(new Set());
 
   // Swipe navigation refs and state
   const swipeContainerRef = useRef<HTMLDivElement>(null);
@@ -79,85 +138,273 @@ export default function StoryContainer({ slides }: StoryContainerProps) {
     return slides[index].backgroundColor || DEFAULT_BG_COLOR;
   }, [slides]);
 
-  const AUDIO_START_TIME = 35;
-  const AUDIO_FADE_DURATION = 4000; // 4 seconds fade-in for gradual volume
+  // Convert seconds to milliseconds for audio fade
+  const AUDIO_FADE_DURATION = CONTAINER_ANIMATIONS['container-audio-fadeIn'].duration * 1000;
 
-  // Fade in audio volume with easing
-  const fadeInAudio = useCallback((audio: HTMLAudioElement) => {
-    audio.volume = 0;
+  // Helper to get the appropriate track for a slide
+  const getTrackForSlide = useCallback((slideIndex: number): AudioTrack => {
+    const iPodTouchTriggerIndex = slides.findIndex(s => s.id === IPOD_TOUCH_TRIGGER_SLIDE);
+
+    // iPod Touch plays from trigger slide through to the end
+    if (iPodTouchTriggerIndex !== -1 && slideIndex >= iPodTouchTriggerIndex) {
+      return 'iPodTouch';
+    }
+    // Default to easyToFall
+    return 'easyToFall';
+  }, [slides]);
+
+  // Fade audio volume with linear curve (more perceivable gradual change)
+  const fadeAudio = useCallback((audio: HTMLAudioElement, targetVolume: number, duration: number, onComplete?: () => void) => {
+    const startVolume = audio.volume;
     const startTime = Date.now();
 
     const fadeStep = () => {
       const elapsed = Date.now() - startTime;
-      const progress = Math.min(elapsed / AUDIO_FADE_DURATION, 1);
-      // Ease-out cubic for smoother, more gradual fade
-      const easedProgress = 1 - Math.pow(1 - progress, 3);
-      audio.volume = easedProgress;
+      const progress = Math.min(elapsed / duration, 1);
+      // Linear fade for perceivable gradual volume change
+      audio.volume = startVolume + (targetVolume - startVolume) * progress;
 
       if (progress < 1) {
         requestAnimationFrame(fadeStep);
+      } else {
+        if (onComplete) onComplete();
       }
     };
 
     requestAnimationFrame(fadeStep);
   }, []);
 
-  // Start audio playback (called on first interaction if autoplay blocked)
-  const startAudio = useCallback(() => {
-    if (hasStartedAudioRef.current || !audioRef.current) return;
+  // Transition between two tracks with brief silence
+  const transitionTrack = useCallback(async (fromTrack: AudioTrack, toTrack: AudioTrack) => {
+    if (isCrossfadingRef.current || fromTrack === toTrack) return;
 
-    const audio = audioRef.current;
-    audio.currentTime = AUDIO_START_TIME;
-    audio.volume = 0;
-    audio.play().then(() => {
-      hasStartedAudioRef.current = true;
-      fadeInAudio(audio);
-    }).catch((e) => {
-      console.log('Audio play failed:', e);
-    });
-  }, [fadeInAudio]);
+    const fromAudio = audioRefs.current[fromTrack];
+    const toAudio = audioRefs.current[toTrack];
 
-  // Initialize audio on mount
-  useEffect(() => {
-    // Create audio element
-    const audio = new Audio('/EASY TO FALL.mp3');
-    audio.volume = 0; // Start silent for fade-in
-    audioRef.current = audio;
-
-    // Handle looping - restart at 35 seconds with fade-in
-    audio.addEventListener('ended', () => {
-      audio.currentTime = AUDIO_START_TIME;
-      audio.volume = 0;
-      audio.play();
-      fadeInAudio(audio);
-    });
-
-    // Try to autoplay at 35 seconds
-    const attemptPlay = async () => {
-      try {
-        audio.currentTime = AUDIO_START_TIME;
-        audio.volume = 0;
-        await audio.play();
-        hasStartedAudioRef.current = true;
-        fadeInAudio(audio);
-        console.log('Audio autoplay succeeded');
-      } catch (e) {
-        console.log('Audio autoplay blocked, waiting for interaction:', e);
-      }
-    };
-
-    // Wait for audio to be ready, then try to play
-    if (audio.readyState >= 1) {
-      attemptPlay();
-    } else {
-      audio.addEventListener('canplay', attemptPlay, { once: true });
+    if (!fromAudio || !toAudio) {
+      console.log('Audio refs missing:', { fromAudio: !!fromAudio, toAudio: !!toAudio });
+      return;
     }
 
-    return () => {
+    console.log(`Transitioning from ${fromTrack} to ${toTrack}`);
+    isCrossfadingRef.current = true;
+
+    // Wait for target audio to be ready before starting transition
+    console.log(`Waiting for ${toTrack} to be ready, readyState: ${toAudio.readyState}`);
+    await waitForAudioReady(toAudio);
+    console.log(`${toTrack} is ready, readyState: ${toAudio.readyState}`);
+
+    // Fade out the current track
+    fadeAudio(fromAudio, 0, TRACK_FADE_DURATION, () => {
+      fromAudio.pause();
+      console.log(`Faded out ${fromTrack}, starting silence gap`);
+
+      // Brief silence, then fade in the new track
+      setTimeout(async () => {
+        const config = AUDIO_CONFIG[toTrack];
+
+        // Ensure audio is paused before setting currentTime
+        toAudio.pause();
+        toAudio.currentTime = config.startTime;
+
+        // Wait a frame for currentTime to be applied
+        await new Promise(resolve => setTimeout(resolve, 50));
+
+        console.log(`Starting ${toTrack} - target: ${config.startTime}s, actual: ${toAudio.currentTime}s`);
+
+        // Start at volume 0 and fade in
+        toAudio.volume = 0;
+
+        toAudio.play().then(() => {
+          console.log(`${toTrack} playing at ${toAudio.currentTime}s, fading in`);
+          // Fade in the new track
+          fadeAudio(toAudio, 1, TRACK_FADE_DURATION, () => {
+            console.log(`${toTrack} fade-in complete`);
+          });
+          isCrossfadingRef.current = false;
+          setActiveTrack(toTrack);
+          setIsAudioPlaying(true);
+        }).catch((e) => {
+          console.error('Track transition play failed:', e);
+          isCrossfadingRef.current = false;
+        });
+      }, SILENCE_GAP);
+    });
+  }, [fadeAudio]);
+
+  // Toggle audio playback
+  const toggleAudio = useCallback(() => {
+    const audio = audioRefs.current[activeTrack];
+    if (!audio) return;
+
+    if (isAudioPlaying) {
+      // Pause the active track
       audio.pause();
-      audioRef.current = null;
+      setIsAudioPlaying(false);
+    } else {
+      // Determine which track should play based on current slide
+      const expectedTrack = getTrackForSlide(currentSlide);
+      const targetAudio = audioRefs.current[expectedTrack];
+
+      if (!targetAudio) return;
+
+      // If we're on a different track than expected, switch to the correct one
+      if (expectedTrack !== activeTrack) {
+        const config = AUDIO_CONFIG[expectedTrack];
+        targetAudio.currentTime = config.startTime;
+        targetAudio.volume = 1;
+        setActiveTrack(expectedTrack);
+      }
+
+      targetAudio.play().then(() => {
+        setIsAudioPlaying(true);
+      }).catch((e) => {
+        console.log('Audio play failed:', e);
+      });
+    }
+  }, [isAudioPlaying, activeTrack, currentSlide, getTrackForSlide]);
+
+  // Start audio playback (called when user clicks CTA)
+  // IMPORTANT: No async/await before play() calls - mobile Safari requires synchronous user gesture
+  const startAudio = useCallback(() => {
+    if (hasStartedAudioRef.current) return;
+
+    // Show the audio toggle button
+    setShowAudioToggle(true);
+
+    const easyToFallAudio = audioRefs.current.easyToFall;
+    const iPodTouchAudio = audioRefs.current.iPodTouch;
+    const blackpinkAudio = audioRefs.current.blackpink;
+
+    if (!easyToFallAudio) return;
+
+    // Set up main track
+    const config = AUDIO_CONFIG.easyToFall;
+    easyToFallAudio.currentTime = config.startTime;
+    easyToFallAudio.volume = 0;
+
+    // Set up other tracks for priming
+    if (iPodTouchAudio) {
+      iPodTouchAudio.volume = 0;
+      iPodTouchAudio.currentTime = 0; // Start from beginning for priming
+    }
+    if (blackpinkAudio) {
+      blackpinkAudio.volume = 0;
+      blackpinkAudio.currentTime = 0; // Start from beginning for priming
+    }
+
+    // CRITICAL: Call all play() synchronously within user gesture
+    // Mobile Safari requires this to unlock all audio elements
+    const mainPlayPromise = easyToFallAudio.play();
+    const iPodTouchPlayPromise = iPodTouchAudio ? iPodTouchAudio.play() : Promise.resolve();
+    const blackpinkPlayPromise = blackpinkAudio ? blackpinkAudio.play() : Promise.resolve();
+
+    // Handle main track
+    mainPlayPromise.then(() => {
+      console.log('Main track started');
+      hasStartedAudioRef.current = true;
+      setIsAudioPlaying(true);
+      setActiveTrack('easyToFall');
+      fadeAudio(easyToFallAudio, 1, AUDIO_FADE_DURATION);
+    }).catch((e) => {
+      console.log('Main audio play failed:', e);
+      setIsAudioPlaying(false);
+    });
+
+    // Handle iPod Touch priming
+    if (iPodTouchAudio) {
+      iPodTouchPlayPromise.then(() => {
+        console.log('iPod Touch priming started');
+        // Pause after a brief moment to complete priming
+        setTimeout(() => {
+          iPodTouchAudio.pause();
+          iPodTouchAudio.currentTime = AUDIO_CONFIG.iPodTouch.startTime;
+          tracksPrimedRef.current.add('iPodTouch');
+          console.log('iPod Touch track primed successfully');
+        }, 100);
+      }).catch((e) => {
+        console.log('iPod Touch prime failed:', e);
+      });
+    }
+
+    // Handle blackpink priming
+    if (blackpinkAudio) {
+      blackpinkPlayPromise.then(() => {
+        console.log('Blackpink priming started');
+        // Pause after a brief moment to complete priming
+        setTimeout(() => {
+          blackpinkAudio.pause();
+          blackpinkAudio.currentTime = AUDIO_CONFIG.blackpink.startTime;
+          tracksPrimedRef.current.add('blackpink');
+          console.log('Blackpink track primed successfully');
+        }, 100);
+      }).catch((e) => {
+        console.log('Blackpink prime failed:', e);
+      });
+    }
+  }, [fadeAudio]);
+
+  // Initialize all audio elements on mount
+  useEffect(() => {
+    // Create all audio elements
+    const easyToFallAudio = new Audio(AUDIO_CONFIG.easyToFall.src);
+    const iPodTouchAudio = new Audio(AUDIO_CONFIG.iPodTouch.src);
+    const blackpinkAudio = new Audio(AUDIO_CONFIG.blackpink.src);
+
+    easyToFallAudio.volume = 0;
+    iPodTouchAudio.volume = 0;
+    blackpinkAudio.volume = 0;
+
+    // Preload all tracks
+    easyToFallAudio.preload = 'auto';
+    iPodTouchAudio.preload = 'auto';
+    blackpinkAudio.preload = 'auto';
+
+    // Force load the audio files
+    easyToFallAudio.load();
+    iPodTouchAudio.load();
+    blackpinkAudio.load();
+
+    audioRefs.current.easyToFall = easyToFallAudio;
+    audioRefs.current.iPodTouch = iPodTouchAudio;
+    audioRefs.current.blackpink = blackpinkAudio;
+
+    // Handle looping for all tracks
+    easyToFallAudio.addEventListener('ended', () => {
+      easyToFallAudio.currentTime = AUDIO_CONFIG.easyToFall.startTime;
+      easyToFallAudio.play();
+    });
+
+    iPodTouchAudio.addEventListener('ended', () => {
+      iPodTouchAudio.currentTime = AUDIO_CONFIG.iPodTouch.startTime;
+      iPodTouchAudio.play();
+    });
+
+    blackpinkAudio.addEventListener('ended', () => {
+      blackpinkAudio.currentTime = AUDIO_CONFIG.blackpink.startTime;
+      blackpinkAudio.play();
+    });
+
+    return () => {
+      easyToFallAudio.pause();
+      iPodTouchAudio.pause();
+      blackpinkAudio.pause();
+      audioRefs.current.easyToFall = null;
+      audioRefs.current.iPodTouch = null;
+      audioRefs.current.blackpink = null;
     };
-  }, [fadeInAudio]);
+  }, []);
+
+  // Handle track changes when slide changes
+  useEffect(() => {
+    if (!hasStartedAudioRef.current || !isAudioPlaying) return;
+
+    const expectedTrack = getTrackForSlide(currentSlide);
+
+    if (expectedTrack !== activeTrack && !isCrossfadingRef.current) {
+      transitionTrack(activeTrack, expectedTrack);
+    }
+  }, [currentSlide, activeTrack, isAudioPlaying, getTrackForSlide, transitionTrack]);
 
   // Initialize and update viewport height (with iOS Safari fix)
   useEffect(() => {
@@ -194,12 +441,29 @@ export default function StoryContainer({ slides }: StoryContainerProps) {
   const VELOCITY_THRESHOLD = 0.5; // pixels per ms
   const POSITION_THRESHOLD = 0.35; // 35% of screen height
 
+  // Animation constants
+  const BASE_DURATION = 0.6; // Base animation duration in seconds
+  const MIN_DURATION = 0.25; // Minimum duration for fast swipes
+  const MAX_DURATION = 0.7; // Maximum duration for slow swipes
+
+  // Track if we're in a programmatic animation (to prevent race conditions)
+  const isAnimatingRef = useRef(false);
+
+  // Wheel/trackpad navigation constants and state
+  const WHEEL_THRESHOLD = 50; // pixels of accumulated scroll to trigger slide change
+  const WHEEL_COOLDOWN = 900; // ms cooldown after slide change (longer to outlast momentum scrolling)
+  const WHEEL_RESET_DELAY = 150; // ms of no scrolling to reset accumulated delta
+
+  const wheelStateRef = useRef({
+    accumulatedDelta: 0,
+    lastWheelTime: 0,
+    cooldownActive: false,
+  });
+
   // Navigate to next slide
   const goToNextSlide = useCallback(() => {
     if (currentSlide < totalSlides - 1) {
       setCurrentSlide((prev) => prev + 1);
-    } else {
-      setShowEnd(true);
     }
   }, [currentSlide, totalSlides]);
 
@@ -210,19 +474,26 @@ export default function StoryContainer({ slides }: StoryContainerProps) {
     }
   }, [currentSlide]);
 
-  // Handle replay
+  // Handle replay - reset to first slide
   const handleReplay = useCallback(() => {
-    setShowEnd(false);
     setCurrentSlide(0);
+    // Reset position to top
+    if (slidesContainerRef.current) {
+      gsap.set(slidesContainerRef.current, { y: 0 });
+    }
   }, []);
 
-  // Animate to a specific offset with snap
-  const animateToOffset = useCallback((targetOffset: number, duration: number = 0.5) => {
+  // Animate to a specific offset with smooth deceleration
+  const animateToOffset = useCallback((targetOffset: number, duration: number = BASE_DURATION) => {
     if (slidesContainerRef.current) {
+      isAnimatingRef.current = true;
       gsap.to(slidesContainerRef.current, {
         y: targetOffset,
         duration,
-        ease: 'back.out(1.02)',
+        ease: 'power2.out', // Smooth deceleration, no bounce
+        onComplete: () => {
+          isAnimatingRef.current = false;
+        },
       });
     }
   }, []);
@@ -326,15 +597,33 @@ export default function StoryContainer({ slides }: StoryContainerProps) {
       targetSlide = currentSlide + 1;
     } else if (isSwipeDown && (isFastSwipe || isPastThreshold) && canGoPrev) {
       targetSlide = currentSlide - 1;
-    } else if (isSwipeUp && !canGoNext && isPastThreshold) {
-      // At last slide, swiping up past threshold - show end
-      setShowEnd(true);
-      return;
+    }
+
+    // Calculate iOS-like velocity-based duration
+    // Faster swipe = shorter duration, slower swipe = longer duration
+    const absVelocity = Math.abs(velocity);
+    let duration: number;
+
+    if (absVelocity > 1.5) {
+      // Very fast swipe - quick snap
+      duration = MIN_DURATION;
+    } else if (absVelocity > VELOCITY_THRESHOLD) {
+      // Fast swipe - interpolate between min and base
+      const t = (absVelocity - VELOCITY_THRESHOLD) / (1.5 - VELOCITY_THRESHOLD);
+      duration = BASE_DURATION - t * (BASE_DURATION - MIN_DURATION);
+    } else {
+      // Slow swipe or position-based - use remaining distance to calculate
+      const remainingDistance = targetSlide !== currentSlide
+        ? screenHeight - displacement
+        : displacement; // Snapping back
+      const distanceRatio = remainingDistance / screenHeight;
+      duration = BASE_DURATION * (0.5 + distanceRatio * 0.5);
+      duration = Math.min(duration, MAX_DURATION);
     }
 
     // Animate to target position
     const targetOffset = -targetSlide * screenHeight;
-    animateToOffset(targetOffset);
+    animateToOffset(targetOffset, duration);
 
     // Set final background color for target slide
     setBgColor(getSlideColor(targetSlide));
@@ -363,9 +652,68 @@ export default function StoryContainer({ slides }: StoryContainerProps) {
     };
   }, [handleSwipeTouchStart, handleSwipeTouchMove, handleSwipeTouchEnd]);
 
+  // Wheel/trackpad navigation handler
+  const handleWheel = useCallback((e: WheelEvent) => {
+    if (swipeLocked) return;
+
+    e.preventDefault(); // Prevent default scroll
+
+    const state = wheelStateRef.current;
+    const now = Date.now();
+
+    // If in cooldown, ignore
+    if (state.cooldownActive) return;
+
+    // Reset accumulated delta if enough time has passed since last scroll
+    if (now - state.lastWheelTime > WHEEL_RESET_DELAY) {
+      state.accumulatedDelta = 0;
+    }
+
+    state.lastWheelTime = now;
+    state.accumulatedDelta += e.deltaY;
+
+    // Check if we've scrolled enough to trigger a slide change
+    if (Math.abs(state.accumulatedDelta) > WHEEL_THRESHOLD) {
+      const direction = state.accumulatedDelta > 0 ? 1 : -1; // positive = scroll down = next slide
+
+      if (direction > 0 && canGoNext) {
+        const targetOffset = -(currentSlide + 1) * getViewportHeight();
+        animateToOffset(targetOffset);
+        setBgColor(getSlideColor(currentSlide + 1));
+        setCurrentSlide(prev => prev + 1);
+      } else if (direction < 0 && canGoPrev) {
+        const targetOffset = -(currentSlide - 1) * getViewportHeight();
+        animateToOffset(targetOffset);
+        setBgColor(getSlideColor(currentSlide - 1));
+        setCurrentSlide(prev => prev - 1);
+      }
+
+      // Reset and start cooldown
+      state.accumulatedDelta = 0;
+      state.cooldownActive = true;
+      setTimeout(() => {
+        state.cooldownActive = false;
+      }, WHEEL_COOLDOWN);
+    }
+  }, [swipeLocked, canGoNext, canGoPrev, currentSlide, animateToOffset, getSlideColor]);
+
+  // Attach wheel event listener
+  useEffect(() => {
+    const container = swipeContainerRef.current;
+    if (!container) return;
+
+    container.addEventListener('wheel', handleWheel, { passive: false });
+
+    return () => {
+      container.removeEventListener('wheel', handleWheel);
+    };
+  }, [handleWheel]);
+
   // Sync container position and background color when currentSlide changes
   useEffect(() => {
-    if (slidesContainerRef.current && !swipeStateRef.current.isDragging) {
+    // Only force-sync position if we're not already animating or dragging
+    // This prevents the race condition where gsap.set() overrides an ongoing animation
+    if (slidesContainerRef.current && !swipeStateRef.current.isDragging && !isAnimatingRef.current) {
       const targetOffset = -currentSlide * getViewportHeight();
       gsap.set(slidesContainerRef.current, { y: targetOffset });
     }
@@ -379,16 +727,12 @@ export default function StoryContainer({ slides }: StoryContainerProps) {
       // Don't allow keyboard navigation if locked
       if (swipeLocked) return;
 
-      if (showEnd) return;
-
       if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
         if (canGoNext) {
           const targetOffset = -(currentSlide + 1) * getViewportHeight();
           animateToOffset(targetOffset);
           setBgColor(getSlideColor(currentSlide + 1));
           setCurrentSlide(prev => prev + 1);
-        } else {
-          setShowEnd(true);
         }
       } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
         if (canGoPrev) {
@@ -402,11 +746,7 @@ export default function StoryContainer({ slides }: StoryContainerProps) {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentSlide, canGoNext, canGoPrev, showEnd, swipeLocked, animateToOffset, getSlideColor]);
-
-  if (showEnd) {
-    return <EndScreen onReplay={handleReplay} />;
-  }
+  }, [currentSlide, canGoNext, canGoPrev, swipeLocked, animateToOffset, getSlideColor]);
 
   const vh = getViewportHeight();
 
@@ -421,6 +761,13 @@ export default function StoryContainer({ slides }: StoryContainerProps) {
       className="relative w-full h-full overflow-hidden select-none"
       style={{ touchAction: 'none' }}
     >
+      {/* Audio toggle button - top right corner */}
+      <AudioToggle
+        isPlaying={isAudioPlaying}
+        onToggle={toggleAudio}
+        visible={showAudioToggle}
+      />
+
       {/* Interpolated background layer */}
       <div
         className="absolute inset-0 transition-none"
@@ -436,6 +783,7 @@ export default function StoryContainer({ slides }: StoryContainerProps) {
         {slides.map((slide, index) => {
           const isActive = index === currentSlide;
           const isIntroSlide = slide.id === 'intro';
+          const isFinaleSlide = slide.id === 'finale';
 
           // Clone component to inject props
           const slideComponent = React.cloneElement(
@@ -443,6 +791,7 @@ export default function StoryContainer({ slides }: StoryContainerProps) {
               isActive?: boolean;
               onStartExperience?: () => void;
               onAnimationComplete?: () => void;
+              onReplay?: () => void;
             }>,
             {
               isActive,
@@ -450,6 +799,10 @@ export default function StoryContainer({ slides }: StoryContainerProps) {
               ...(isIntroSlide && {
                 onStartExperience: startAudio,
                 onAnimationComplete: () => setSwipeLocked(false),
+              }),
+              // Pass onReplay to the finale slide
+              ...(isFinaleSlide && {
+                onReplay: handleReplay,
               }),
             }
           );

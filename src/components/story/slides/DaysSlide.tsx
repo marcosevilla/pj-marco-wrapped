@@ -4,6 +4,7 @@ import { useEffect, useState, useRef } from 'react';
 import Image from 'next/image';
 import gsap from 'gsap';
 import Starburst from '../Starburst';
+import { DAYS_ANIMATIONS } from '@/config/animations';
 
 interface DaysSlideProps {
   isActive?: boolean;
@@ -23,53 +24,100 @@ const STARBURST_POSITIONS = [
   { x: 89, y: 68, delay: 700, size: 20 },
 ];
 
-// Stop-motion tilt angles (subtle)
-const TILT_ANGLES = [-1.5, 1, -1, 1.5, 0];
-
-// Stronger tilt for images
-const IMAGE_TILT_ANGLES = [-3, 2, -2, 3, 0];
+// Get tilt angles from config
+const TILT_ANGLES = DAYS_ANIMATIONS['days-subtitle-tilt'].angles;
+const IMAGE_TILT_ANGLES = DAYS_ANIMATIONS['days-images-tilt'].angles;
 
 export default function DaysSlide({ isActive = false }: DaysSlideProps) {
   const [tiltIndex, setTiltIndex] = useState(0);
   const pjRef = useRef<HTMLDivElement>(null);
   const marcoRef = useRef<HTMLDivElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const subtitleRef = useRef<HTMLDivElement>(null);
   const hasAnimatedRef = useRef(false);
 
   // Stop-motion tilt animation
   useEffect(() => {
     if (!isActive) return;
 
+    const { interval: intervalMs } = DAYS_ANIMATIONS['days-images-tilt'];
     const interval = setInterval(() => {
       setTiltIndex((prev) => (prev + 1) % TILT_ANGLES.length);
-    }, 300);
+    }, intervalMs);
 
     return () => clearInterval(interval);
   }, [isActive]);
 
-  // Slide-in animations for images
+  // Wiggle animation helper - creates decreasing rotation wiggle with stop-motion style
+  const playWiggle = (element: HTMLElement | null) => {
+    if (!element) return;
+    const wiggleConfig = DAYS_ANIMATIONS['days-text-wiggle'];
+    const timeline = gsap.timeline();
+
+    wiggleConfig.rotation.forEach((angle) => {
+      timeline.to(element, {
+        rotation: angle,
+        duration: wiggleConfig.duration,
+        ease: 'steps(1)', // Stop-motion/choppy style - instant jump to each frame
+      });
+    });
+
+    return timeline;
+  };
+
+  // Slide-in animations for images and text
   useEffect(() => {
     if (!isActive || hasAnimatedRef.current) return;
     hasAnimatedRef.current = true;
 
+    const pjAnim = DAYS_ANIMATIONS['days-pjImage-slideIn'];
+    const marcoAnim = DAYS_ANIMATIONS['days-marcoImage-slideIn'];
+    const titleAnim = DAYS_ANIMATIONS['days-title-slideIn'];
+    const subtitleAnim = DAYS_ANIMATIONS['days-subtitle-slideIn'];
+
+    // Title slides in from left, then wiggles
+    gsap.fromTo(titleRef.current,
+      titleAnim.from,
+      {
+        ...titleAnim.to,
+        duration: titleAnim.duration,
+        ease: titleAnim.ease,
+        delay: titleAnim.delay,
+        onComplete: () => { playWiggle(titleRef.current); },
+      }
+    );
+
+    // Subtitle slides in from right, then wiggles
+    gsap.fromTo(subtitleRef.current,
+      subtitleAnim.from,
+      {
+        ...subtitleAnim.to,
+        duration: subtitleAnim.duration,
+        ease: subtitleAnim.ease,
+        delay: subtitleAnim.delay,
+        onComplete: () => { playWiggle(subtitleRef.current); },
+      }
+    );
+
     // PJ slides in from left after delay
     gsap.fromTo(pjRef.current,
-      { x: '-150%' },
+      pjAnim.from,
       {
-        x: 0,
-        duration: 0.6,
-        ease: 'steps(8)',
-        delay: 1.2,
+        ...pjAnim.to,
+        duration: pjAnim.duration,
+        ease: pjAnim.ease,
+        delay: pjAnim.delay,
       }
     );
 
     // Marco slides in from right after delay
     gsap.fromTo(marcoRef.current,
-      { x: '150%' },
+      marcoAnim.from,
       {
-        x: 0,
-        duration: 0.6,
-        ease: 'steps(8)',
-        delay: 1.4,
+        ...marcoAnim.to,
+        duration: marcoAnim.duration,
+        ease: marcoAnim.ease,
+        delay: marcoAnim.delay,
       }
     );
   }, [isActive]);
@@ -78,12 +126,24 @@ export default function DaysSlide({ isActive = false }: DaysSlideProps) {
   useEffect(() => {
     if (!isActive) {
       hasAnimatedRef.current = false;
-      // Reset positions to off-screen
+      const pjAnim = DAYS_ANIMATIONS['days-pjImage-slideIn'];
+      const marcoAnim = DAYS_ANIMATIONS['days-marcoImage-slideIn'];
+      const titleAnim = DAYS_ANIMATIONS['days-title-slideIn'];
+      const subtitleAnim = DAYS_ANIMATIONS['days-subtitle-slideIn'];
+
+      // Reset image positions to off-screen
       if (pjRef.current) {
-        gsap.set(pjRef.current, { x: '-150%' });
+        gsap.set(pjRef.current, pjAnim.from);
       }
       if (marcoRef.current) {
-        gsap.set(marcoRef.current, { x: '150%' });
+        gsap.set(marcoRef.current, marcoAnim.from);
+      }
+      // Reset text positions to off-screen
+      if (titleRef.current) {
+        gsap.set(titleRef.current, { ...titleAnim.from, rotation: 0 });
+      }
+      if (subtitleRef.current) {
+        gsap.set(subtitleRef.current, { ...subtitleAnim.from, rotation: 0 });
       }
     }
   }, [isActive]);
@@ -108,7 +168,7 @@ export default function DaysSlide({ isActive = false }: DaysSlideProps) {
             duration={1500}
             delay={star.delay}
             loop={true}
-            color="#FB9723"
+            color="#FBCC23"
           />
         </div>
       ))}
@@ -130,7 +190,7 @@ export default function DaysSlide({ isActive = false }: DaysSlideProps) {
             width={430}
             height={619}
             className="w-auto h-auto"
-            style={{ width: '143px', height: 'auto' }}
+            style={{ width: '170px', height: 'auto' }}
             priority
           />
         </div>
@@ -153,7 +213,7 @@ export default function DaysSlide({ isActive = false }: DaysSlideProps) {
             width={628}
             height={676}
             className="w-auto h-auto"
-            style={{ width: '209px', height: 'auto' }}
+            style={{ width: '245px', height: 'auto' }}
             priority
           />
         </div>
@@ -161,8 +221,9 @@ export default function DaysSlide({ isActive = false }: DaysSlideProps) {
 
       {/* Text content - vertically centered */}
       <div className="relative z-10 text-center ds-page-padding flex flex-col items-center justify-center">
-        {/* 365 days - no tilt */}
+        {/* 365 days - slides in from left with wiggle */}
         <h1
+          ref={titleRef}
           className="ds-text-on-dark-primary"
           style={{
             fontFamily: 'var(--font-geist-sans)',
@@ -171,32 +232,40 @@ export default function DaysSlide({ isActive = false }: DaysSlideProps) {
             letterSpacing: '-0.04em',
             lineHeight: '0.83em',
             textAlign: 'center',
+            transform: 'translateX(-120%) rotate(-15deg)',
           }}
         >
           365 days
         </h1>
 
-        {/* of adventures, shenanigans, and tomfoolery - with subtle tilt */}
+        {/* of adventures, shenanigans, and tomfoolery - slides in from right with wiggle, then tilts */}
         <div
+          ref={subtitleRef}
           className="mt-4"
           style={{
-            transform: `rotate(${TILT_ANGLES[tiltIndex]}deg)`,
+            transform: 'translateX(120%) rotate(15deg)',
           }}
         >
-          <p
-            className="ds-text-on-dark-primary"
+          <div
             style={{
-              fontFamily: 'var(--font-geist-mono)',
-              fontSize: '20px',
-              fontWeight: 400,
-              letterSpacing: '-0.04em',
-              lineHeight: '1.25em',
-              textAlign: 'center',
-              maxWidth: '330px',
+              transform: `rotate(${TILT_ANGLES[tiltIndex]}deg)`,
             }}
           >
-            of adventures, shenanigans, and tomfoolery
-          </p>
+            <p
+              className="ds-text-on-dark-primary"
+              style={{
+                fontFamily: 'var(--font-vt323)',
+                fontSize: '26px',
+                fontWeight: 400,
+                letterSpacing: '-0.04em',
+                lineHeight: '1.25em',
+                textAlign: 'center',
+                maxWidth: '330px',
+              }}
+            >
+              of adventures, new memories, and shenanigans
+            </p>
+          </div>
         </div>
       </div>
     </div>

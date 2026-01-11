@@ -1,7 +1,10 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import Image from 'next/image';
+import gsap from 'gsap';
+import { DAYS_ANIMATIONS, EASING } from '@/config/animations';
+import Starburst from '../Starburst';
 
 interface GamingSlideProps {
   isActive?: boolean;
@@ -90,11 +93,37 @@ const FLOAT_ANIMATIONS = BOOMERANG_CHARACTERS.map((_, index) => {
   };
 });
 
+// Starburst positions (x, y in %, delay in ms, size in px)
+const STARBURST_POSITIONS = [
+  { x: 8, y: 10, delay: 200, size: 17 },
+  { x: 92, y: 8, delay: 600, size: 19 },
+  { x: 5, y: 35, delay: 400, size: 15 },
+  { x: 95, y: 40, delay: 800, size: 18 },
+  { x: 10, y: 65, delay: 100, size: 20 },
+  { x: 88, y: 70, delay: 500, size: 16 },
+  { x: 15, y: 88, delay: 300, size: 17 },
+  { x: 85, y: 85, delay: 700, size: 19 },
+  { x: 50, y: 5, delay: 250, size: 15 },
+  { x: 3, y: 55, delay: 850, size: 18 },
+];
+
+// Get tilt angles from config
+const TILT_ANGLES = DAYS_ANIMATIONS['days-subtitle-tilt'].angles;
+
+// Design system colors
+const YELLOW = '#FBCC23';
+const DARK_BG = '#141414';
+
+// 8-bit pixel corner clip path
+const PIXEL_CORNERS = `polygon(
+  0 8px, 4px 8px, 4px 4px, 8px 4px, 8px 0,
+  calc(100% - 8px) 0, calc(100% - 8px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 8px, 100% 8px,
+  100% calc(100% - 8px), calc(100% - 4px) calc(100% - 8px), calc(100% - 4px) calc(100% - 4px), calc(100% - 8px) calc(100% - 4px), calc(100% - 8px) 100%,
+  8px 100%, 8px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 8px), 0 calc(100% - 8px)
+)`;
+
 type AnimationPhase =
   | 'initial'
-  | 'foughtIntro'
-  | 'boomerangsIntro'
-  | 'textOutro'
   | 'gridIntro'
   | 'complete'
   | 'reveal'
@@ -122,11 +151,34 @@ export default function GamingSlide({
   const [selectionStep, setSelectionStep] = useState<SelectionStep>('pj');
   const [pjSelectedIndex, setPjSelectedIndex] = useState<number | null>(null);
   const [marcoSelectedIndex, setMarcoSelectedIndex] = useState<number | null>(null);
+  const [tiltIndex, setTiltIndex] = useState(0);
 
   // Marco's reveal flip states
   const [marcoCirclesVisible, setMarcoCirclesVisible] = useState(false);
   const [pjCardFlipped, setPjCardFlipped] = useState(false);
   const [marcoCardFlipped, setMarcoCardFlipped] = useState(false);
+
+  // Refs for GSAP animations
+  const headerTextRef = useRef<HTMLParagraphElement>(null);
+  const marcoHeaderTextRef = useRef<HTMLParagraphElement>(null);
+  const hasAnimatedRef = useRef(false);
+
+  // Wiggle animation helper
+  const playWiggle = (element: HTMLElement | null) => {
+    if (!element) return;
+    const wiggleConfig = DAYS_ANIMATIONS['days-text-wiggle'];
+    const timeline = gsap.timeline();
+
+    wiggleConfig.rotation.forEach((angle) => {
+      timeline.to(element, {
+        rotation: angle,
+        duration: wiggleConfig.duration,
+        ease: 'steps(1)',
+      });
+    });
+
+    return timeline;
+  };
 
   // Generate CSS keyframes for floating animations
   const floatKeyframes = useMemo(() => {
@@ -152,11 +204,37 @@ export default function GamingSlide({
     });
   }, []);
 
-  // Start animation when slide becomes active
+  // Stop-motion tilt animation for text
+  useEffect(() => {
+    if (!isActive) return;
+
+    const { interval: intervalMs } = DAYS_ANIMATIONS['days-subtitle-tilt'];
+    const interval = setInterval(() => {
+      setTiltIndex((prev) => (prev + 1) % TILT_ANGLES.length);
+    }, intervalMs);
+
+    return () => clearInterval(interval);
+  }, [isActive]);
+
+  // Start animation when slide becomes active - go directly to grid intro
   useEffect(() => {
     if (isActive && animationPhase === 'initial') {
+      hasAnimatedRef.current = true;
       const timer = setTimeout(() => {
-        setAnimationPhase('foughtIntro');
+        setAnimationPhase('gridIntro');
+
+        // Animate header text sliding in from right with stop-motion
+        gsap.fromTo(headerTextRef.current,
+          { x: '120%', opacity: 0 },
+          {
+            x: 0,
+            opacity: 1,
+            duration: 0.4,
+            ease: EASING.stopMotion,
+            delay: 0.2,
+            onComplete: () => { playWiggle(headerTextRef.current); },
+          }
+        );
       }, 100);
       return () => clearTimeout(timer);
     }
@@ -168,13 +246,7 @@ export default function GamingSlide({
 
     const timers: NodeJS.Timeout[] = [];
 
-    if (animationPhase === 'foughtIntro') {
-      timers.push(setTimeout(() => setAnimationPhase('boomerangsIntro'), 1500));
-    } else if (animationPhase === 'boomerangsIntro') {
-      timers.push(setTimeout(() => setAnimationPhase('textOutro'), 2000));
-    } else if (animationPhase === 'textOutro') {
-      timers.push(setTimeout(() => setAnimationPhase('gridIntro'), 800));
-    } else if (animationPhase === 'gridIntro') {
+    if (animationPhase === 'gridIntro') {
       const imageDelay = 80;
       BOOMERANG_CHARACTERS.forEach((_, index) => {
         timers.push(
@@ -247,7 +319,27 @@ export default function GamingSlide({
   const handleContinue = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (selectionStep === 'pj' && pjSelectedIndex !== null) {
-      setSelectionStep('marco');
+      // Animate PJ text out to the left
+      gsap.to(headerTextRef.current, {
+        x: '-120%',
+        opacity: 0,
+        duration: 0.3,
+        ease: EASING.stopMotion,
+        onComplete: () => {
+          setSelectionStep('marco');
+          // Animate Marco text in from the right
+          gsap.fromTo(marcoHeaderTextRef.current,
+            { x: '120%', opacity: 0 },
+            {
+              x: 0,
+              opacity: 1,
+              duration: 0.4,
+              ease: EASING.stopMotion,
+              onComplete: () => { playWiggle(marcoHeaderTextRef.current); },
+            }
+          );
+        },
+      });
     } else if (selectionStep === 'marco' && marcoSelectedIndex !== null) {
       setAnimationPhase('reveal');
     }
@@ -256,8 +348,28 @@ export default function GamingSlide({
   // Handle Go Back button click
   const handleGoBack = (e: React.MouseEvent) => {
     e.stopPropagation();
-    setSelectionStep('pj');
-    setMarcoSelectedIndex(null);
+    // Animate Marco text out to the right
+    gsap.to(marcoHeaderTextRef.current, {
+      x: '120%',
+      opacity: 0,
+      duration: 0.3,
+      ease: EASING.stopMotion,
+      onComplete: () => {
+        setSelectionStep('pj');
+        setMarcoSelectedIndex(null);
+        // Animate PJ text back in from the left
+        gsap.fromTo(headerTextRef.current,
+          { x: '-120%', opacity: 0 },
+          {
+            x: 0,
+            opacity: 1,
+            duration: 0.4,
+            ease: EASING.stopMotion,
+            onComplete: () => { playWiggle(headerTextRef.current); },
+          }
+        );
+      },
+    });
   };
 
   // Handle tap navigation (only on background, not on characters or buttons)
@@ -281,9 +393,6 @@ export default function GamingSlide({
   };
 
   // Phase helpers
-  const showFoughtText = animationPhase === 'foughtIntro' || animationPhase === 'boomerangsIntro';
-  const showBoomerangsText = animationPhase === 'boomerangsIntro';
-  const isTextVisible = showFoughtText || showBoomerangsText;
   const showGrid = animationPhase === 'gridIntro' || animationPhase === 'complete';
   const isRevealPhase = animationPhase === 'reveal';
   const isMarcoRevealPhase = animationPhase === 'marcoReveal';
@@ -325,43 +434,27 @@ export default function GamingSlide({
         {floatKeyframes.map(f => f.keyframe).join('\n')}
       </style>
 
-      {/* Text animation container */}
-      <div
-        className="absolute inset-0 flex flex-col items-center justify-center px-6"
-        style={{
-          opacity: isTextVisible ? 1 : 0,
-          filter: isTextVisible ? 'blur(0px)' : 'blur(15px)',
-          transition: 'opacity 600ms ease-out, filter 600ms ease-out',
-          zIndex: 10,
-          pointerEvents: 'none',
-        }}
-      >
-        {/* "In 2025 we fought a lot…" */}
-        <p
-          className="text-center ds-header ds-text-on-dark"
+      {/* Scattered starburst animations */}
+      {STARBURST_POSITIONS.map((star, index) => (
+        <div
+          key={index}
+          className="absolute"
           style={{
-            opacity: showFoughtText ? 1 : 0,
-            filter: showFoughtText ? 'blur(0px)' : 'blur(10px)',
-            transform: showBoomerangsText ? 'translateY(-20px)' : 'translateY(0)',
-            transition: 'opacity 600ms ease-out, filter 600ms ease-out, transform 500ms ease-out',
+            left: `${star.x}%`,
+            top: `${star.y}%`,
+            transform: 'translate(-50%, -50%)',
+            zIndex: 0,
           }}
         >
-          In 2025 we fought a lot…
-        </p>
-
-        {/* "WITH BOOMERANGS!" */}
-        <p
-          className="text-center ds-stat ds-text-on-dark mt-2"
-          style={{
-            opacity: showBoomerangsText ? 1 : 0,
-            filter: showBoomerangsText ? 'blur(0px)' : 'blur(10px)',
-            transform: showBoomerangsText ? 'translateY(0)' : 'translateY(20px)',
-            transition: 'opacity 500ms ease-out, filter 500ms ease-out, transform 500ms ease-out',
-          }}
-        >
-          WITH BOOMERANGS!
-        </p>
-      </div>
+          <Starburst
+            size={star.size}
+            duration={1500}
+            delay={star.delay}
+            loop={true}
+            color="#FBCC23"
+          />
+        </div>
+      ))}
 
       {/* Grid section with header */}
       <div
@@ -374,22 +467,47 @@ export default function GamingSlide({
           pointerEvents: isRevealPhase ? 'none' : 'auto',
         }}
       >
-        {/* Header text - changes based on selection step */}
-        <p className="text-center ds-body ds-text-on-dark font-semibold mb-5">
-          {selectionStep === 'pj' ? (
-            <>
-              Select the character that represented
-              <br />
-              you the most this year.
-            </>
-          ) : (
-            <>
-              Select the character you think represented
-              <br />
-              Marco the most this year.
-            </>
-          )}
-        </p>
+        {/* Header text - changes based on selection step, 8-bit font with tilt */}
+        <div style={{ transform: `rotate(${TILT_ANGLES[tiltIndex]}deg)`, position: 'relative' }}>
+          {/* PJ step text */}
+          <p
+            ref={headerTextRef}
+            className="text-center ds-text-on-dark mb-5"
+            style={{
+              fontFamily: 'var(--font-vt323)',
+              fontSize: '24px',
+              fontWeight: 400,
+              letterSpacing: '-0.04em',
+              lineHeight: '1.3em',
+              opacity: 0,
+              transform: 'translateX(120%)',
+              display: selectionStep === 'pj' ? 'block' : 'none',
+            }}
+          >
+            Select the character that represented
+            <br />
+            you the most this year.
+          </p>
+          {/* Marco step text */}
+          <p
+            ref={marcoHeaderTextRef}
+            className="text-center ds-text-on-dark mb-5"
+            style={{
+              fontFamily: 'var(--font-vt323)',
+              fontSize: '24px',
+              fontWeight: 400,
+              letterSpacing: '-0.04em',
+              lineHeight: '1.3em',
+              opacity: 0,
+              transform: 'translateX(120%)',
+              display: selectionStep === 'marco' ? 'block' : 'none',
+            }}
+          >
+            Select the character you think represented
+            <br />
+            <span style={{ textDecoration: 'underline' }}>Marco</span> the most this year.
+          </p>
+        </div>
 
         {/* Image grid - 4 columns, with last 2 centered */}
         <div
@@ -491,13 +609,14 @@ export default function GamingSlide({
 
                       {/* Pill label - inside floating wrapper so it floats with the image */}
                       <div
-                        className="absolute left-1/2 px-3 py-0.5 rounded-full font-bold"
+                        className="absolute left-1/2 px-3 py-0.5 rounded-full"
                         style={{
                           bottom: '-12px',
-                          fontFamily: 'var(--font-geist-sans)',
+                          fontFamily: 'var(--font-vt323)',
                           backgroundColor: borderColor,
                           color: pillTextColor,
-                          fontSize: 'var(--font-caption)',
+                          fontSize: '16px',
+                          fontWeight: 400,
                           opacity: isSelected ? 1 : 0,
                           transform: isSelected
                             ? 'translateX(-50%) translateY(0)'
@@ -610,13 +729,14 @@ export default function GamingSlide({
 
                       {/* Pill label - inside floating wrapper so it floats with the image */}
                       <div
-                        className="absolute left-1/2 px-3 py-0.5 rounded-full font-bold"
+                        className="absolute left-1/2 px-3 py-0.5 rounded-full"
                         style={{
                           bottom: '-12px',
-                          fontFamily: 'var(--font-geist-sans)',
+                          fontFamily: 'var(--font-vt323)',
                           backgroundColor: borderColor,
                           color: pillTextColor,
-                          fontSize: 'var(--font-caption)',
+                          fontSize: '16px',
+                          fontWeight: 400,
                           opacity: isSelected ? 1 : 0,
                           transform: isSelected
                             ? 'translateX(-50%) translateY(0)'
@@ -651,7 +771,18 @@ export default function GamingSlide({
             <button
               data-button
               onClick={handleGoBack}
-              className="ds-button ds-button-secondary"
+              style={{
+                fontFamily: 'var(--font-vt323)',
+                fontSize: '20px',
+                fontWeight: 400,
+                padding: '12px 24px',
+                backgroundColor: 'transparent',
+                color: YELLOW,
+                clipPath: PIXEL_CORNERS,
+                boxShadow: `inset 0 0 0 2px ${YELLOW}`,
+                cursor: 'pointer',
+                border: 'none',
+              }}
             >
               Go back
             </button>
@@ -662,7 +793,17 @@ export default function GamingSlide({
             data-button
             onClick={handleContinue}
             disabled={selectionStep === 'marco' && !marcoCanContinue}
-            className="ds-button ds-button-primary"
+            style={{
+              fontFamily: 'var(--font-vt323)',
+              fontSize: '20px',
+              fontWeight: 400,
+              padding: '12px 24px',
+              backgroundColor: (selectionStep === 'marco' && !marcoCanContinue) ? 'rgba(251, 204, 35, 0.3)' : YELLOW,
+              color: (selectionStep === 'marco' && !marcoCanContinue) ? 'rgba(20, 20, 20, 0.5)' : DARK_BG,
+              clipPath: PIXEL_CORNERS,
+              cursor: (selectionStep === 'marco' && !marcoCanContinue) ? 'not-allowed' : 'pointer',
+              border: 'none',
+            }}
           >
             Continue
           </button>
@@ -689,9 +830,19 @@ export default function GamingSlide({
             }}
           >
             {/* Header for PJ's selections */}
-            <p className="text-center ds-body ds-text-on-dark-secondary mb-4">
-              Your selections:
-            </p>
+            <div style={{ transform: `rotate(${TILT_ANGLES[tiltIndex]}deg)` }}>
+              <p
+                className="text-center ds-text-on-dark-secondary mb-4"
+                style={{
+                  fontFamily: 'var(--font-vt323)',
+                  fontSize: '24px',
+                  fontWeight: 400,
+                  letterSpacing: '-0.04em',
+                }}
+              >
+                Your selections:
+              </p>
+            </div>
 
             <div
               className="flex items-center justify-center"
@@ -732,13 +883,14 @@ export default function GamingSlide({
 
                 {/* PJ pill label */}
                 <div
-                  className="absolute left-1/2 px-3 py-0.5 rounded-full font-bold"
+                  className="absolute left-1/2 px-3 py-0.5 rounded-full"
                   style={{
                     bottom: '-14px',
-                    fontFamily: 'var(--font-geist-sans)',
+                    fontFamily: 'var(--font-vt323)',
                     backgroundColor: darkenColor(pjCharacter.color, 20),
                     color: getLegibleTextColor(darkenColor(pjCharacter.color, 20), pjCharacter.color),
-                    fontSize: 'var(--font-caption)',
+                    fontSize: '16px',
+                    fontWeight: 400,
                     transform: 'translateX(-50%)',
                     whiteSpace: 'nowrap',
                   }}
@@ -781,13 +933,14 @@ export default function GamingSlide({
 
                 {/* Marco pill label */}
                 <div
-                  className="absolute left-1/2 px-3 py-0.5 rounded-full font-bold"
+                  className="absolute left-1/2 px-3 py-0.5 rounded-full"
                   style={{
                     bottom: '-14px',
-                    fontFamily: 'var(--font-geist-sans)',
+                    fontFamily: 'var(--font-vt323)',
                     backgroundColor: darkenColor(marcoCharacter.color, 20),
                     color: getLegibleTextColor(darkenColor(marcoCharacter.color, 20), marcoCharacter.color),
-                    fontSize: 'var(--font-caption)',
+                    fontSize: '16px',
+                    fontWeight: 400,
                     transform: 'translateX(-50%)',
                     whiteSpace: 'nowrap',
                   }}
@@ -810,9 +963,19 @@ export default function GamingSlide({
               }}
             >
               {/* Combined header */}
-              <p className="text-center ds-body ds-text-on-dark-secondary mb-4">
-                Tap to reveal Marco&apos;s selections
-              </p>
+              <div style={{ transform: `rotate(${TILT_ANGLES[tiltIndex]}deg)` }}>
+                <p
+                  className="text-center ds-text-on-dark-secondary mb-4"
+                  style={{
+                    fontFamily: 'var(--font-vt323)',
+                    fontSize: '24px',
+                    fontWeight: 400,
+                    letterSpacing: '-0.04em',
+                  }}
+                >
+                  Tap to reveal Marco&apos;s selections
+                </p>
+              </div>
 
               {/* Two flip cards side by side */}
               <div
@@ -853,9 +1016,9 @@ export default function GamingSlide({
                       >
                         <span
                           style={{
-                            fontFamily: 'var(--font-geist-sans)',
-                            fontSize: 'var(--font-stat)',
-                            fontWeight: 700,
+                            fontFamily: 'var(--font-vt323)',
+                            fontSize: '72px',
+                            fontWeight: 400,
                             color: darkenColor(marcoPickForPj.color, 20),
                           }}
                         >
@@ -896,13 +1059,14 @@ export default function GamingSlide({
 
                           {/* Pill label - appears after flip */}
                           <div
-                            className="absolute left-1/2 px-3 py-0.5 rounded-full font-bold"
+                            className="absolute left-1/2 px-3 py-0.5 rounded-full"
                             style={{
                               bottom: '-14px',
-                              fontFamily: 'var(--font-geist-sans)',
+                              fontFamily: 'var(--font-vt323)',
                               backgroundColor: darkenColor(marcoPickForPj.color, 20),
                               color: getLegibleTextColor(darkenColor(marcoPickForPj.color, 20), marcoPickForPj.color),
-                              fontSize: 'var(--font-caption)',
+                              fontSize: '16px',
+                              fontWeight: 400,
                               transform: 'translateX(-50%)',
                               whiteSpace: 'nowrap',
                             }}
@@ -949,9 +1113,9 @@ export default function GamingSlide({
                       >
                         <span
                           style={{
-                            fontFamily: 'var(--font-geist-sans)',
-                            fontSize: 'var(--font-stat)',
-                            fontWeight: 700,
+                            fontFamily: 'var(--font-vt323)',
+                            fontSize: '72px',
+                            fontWeight: 400,
                             color: darkenColor(marcoPickForMarco.color, 20),
                           }}
                         >
@@ -992,13 +1156,14 @@ export default function GamingSlide({
 
                           {/* Pill label - appears after flip */}
                           <div
-                            className="absolute left-1/2 px-3 py-0.5 rounded-full font-bold"
+                            className="absolute left-1/2 px-3 py-0.5 rounded-full"
                             style={{
                               bottom: '-14px',
-                              fontFamily: 'var(--font-geist-sans)',
+                              fontFamily: 'var(--font-vt323)',
                               backgroundColor: darkenColor(marcoPickForMarco.color, 20),
                               color: getLegibleTextColor(darkenColor(marcoPickForMarco.color, 20), marcoPickForMarco.color),
-                              fontSize: 'var(--font-caption)',
+                              fontSize: '16px',
+                              fontWeight: 400,
                               transform: 'translateX(-50%)',
                               whiteSpace: 'nowrap',
                             }}
@@ -1025,7 +1190,15 @@ export default function GamingSlide({
                 transition: 'opacity 400ms ease-out, transform 400ms ease-out',
               }}
             >
-              <p className="ds-label ds-text-on-dark-tertiary animate-bounce">
+              <p
+                className="ds-text-on-dark-tertiary animate-bounce"
+                style={{
+                  fontFamily: 'var(--font-vt323)',
+                  fontSize: '20px',
+                  fontWeight: 400,
+                  letterSpacing: '-0.04em',
+                }}
+              >
                 Swipe up to continue
               </p>
             </div>

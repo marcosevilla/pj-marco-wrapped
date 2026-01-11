@@ -3,6 +3,7 @@
 import Image from 'next/image';
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
+import { LOVE_ANIMATIONS, DAYS_ANIMATIONS } from '@/config/animations';
 
 interface LoveSlideProps {
   isActive?: boolean;
@@ -15,65 +16,8 @@ interface FloatingHeart {
   startX?: number; // optional starting X offset for pre-spawned hearts
 }
 
-// Stop motion tilting text component
-function TiltingText({ text }: { text: string }) {
-  const textRef = useRef<HTMLParagraphElement>(null);
-
-  useEffect(() => {
-    if (!textRef.current) return;
-
-    const element = textRef.current;
-    const tiltAngle = 8;
-
-    const doTilt = () => {
-      const pauseDuration = 0.3 + Math.random() * 0.4;
-
-      gsap.timeline()
-        .to(element, {
-          rotation: tiltAngle,
-          duration: 0.4,
-          ease: 'steps(3)',
-        })
-        .to(element, {
-          rotation: -tiltAngle * 0.5,
-          duration: 0.35,
-          ease: 'steps(3)',
-        })
-        .to(element, {
-          rotation: 0,
-          duration: 0.25,
-          ease: 'steps(2)',
-        })
-        .call(() => {
-          gsap.delayedCall(pauseDuration, doTilt);
-        });
-    };
-
-    gsap.delayedCall(0.5, doTilt);
-
-    return () => {
-      gsap.killTweensOf(element);
-    };
-  }, []);
-
-  return (
-    <p
-      ref={textRef}
-      style={{
-        fontFamily: 'var(--font-geist-mono)',
-        fontSize: '20px',
-        fontWeight: 500,
-        letterSpacing: '-0.06em',
-        lineHeight: '1.25em',
-        textAlign: 'center',
-        color: '#23231A',
-        display: 'inline-block',
-      }}
-    >
-      {text}
-    </p>
-  );
-}
+// Get tilt angles from config (same as DaysSlide)
+const TILT_ANGLES = DAYS_ANIMATIONS['days-subtitle-tilt'].angles;
 
 // Individual floating heart component with animation
 function FloatingHeartElement({
@@ -91,17 +35,18 @@ function FloatingHeartElement({
     if (!heartRef.current) return;
 
     const element = heartRef.current;
-    const swayAmount = 20 + Math.random() * 30;
-    const swayDuration = 2.5 + Math.random() * 1.5;
-    const rotationAmount = -8 + Math.random() * 16;
+    const floatConfig = LOVE_ANIMATIONS['love-heart-float'];
+    const swayAmount = floatConfig.swayAmount.min + Math.random() * (floatConfig.swayAmount.max - floatConfig.swayAmount.min);
+    const swayDuration = floatConfig.swayDuration.min + Math.random() * (floatConfig.swayDuration.max - floatConfig.swayDuration.min);
+    const rotationAmount = floatConfig.rotationAmount.min + Math.random() * (floatConfig.rotationAmount.max - floatConfig.rotationAmount.min);
 
     const containerWidth = window.innerWidth;
     const startX = startXRef.current;
     const totalDistance = containerWidth + 100;
     const remainingDistance = totalDistance - startX;
 
-    // Base speed: cross full screen in 14 seconds
-    const baseSpeed = totalDistance / 14;
+    // Base speed: cross full screen in configured seconds
+    const baseSpeed = totalDistance / floatConfig.horizontalSpeed;
     const duration = remainingDistance / baseSpeed;
 
     // Use fromTo for explicit start/end positions
@@ -164,7 +109,89 @@ function FloatingHeartElement({
 export default function LoveSlide({ isActive = false }: LoveSlideProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [hearts, setHearts] = useState<FloatingHeart[]>([]);
+  const [tiltIndex, setTiltIndex] = useState(0);
   const heartIdRef = useRef(0);
+  const titleRef = useRef<HTMLParagraphElement>(null);
+  const subtitleRef = useRef<HTMLDivElement>(null);
+  const hasAnimatedRef = useRef(false);
+
+  // Wiggle animation helper - same as DaysSlide
+  const playWiggle = (element: HTMLElement | null) => {
+    if (!element) return;
+    const wiggleConfig = DAYS_ANIMATIONS['days-text-wiggle'];
+    const timeline = gsap.timeline();
+
+    wiggleConfig.rotation.forEach((angle) => {
+      timeline.to(element, {
+        rotation: angle,
+        duration: wiggleConfig.duration,
+        ease: 'steps(1)',
+      });
+    });
+
+    return timeline;
+  };
+
+  // Stop-motion tilt animation for subtitle
+  useEffect(() => {
+    if (!isActive) return;
+
+    const { interval: intervalMs } = DAYS_ANIMATIONS['days-subtitle-tilt'];
+    const interval = setInterval(() => {
+      setTiltIndex((prev) => (prev + 1) % TILT_ANGLES.length);
+    }, intervalMs);
+
+    return () => clearInterval(interval);
+  }, [isActive]);
+
+  // Text slide-in animations
+  useEffect(() => {
+    if (!isActive || hasAnimatedRef.current) return;
+    hasAnimatedRef.current = true;
+
+    const titleAnim = DAYS_ANIMATIONS['days-title-slideIn'];
+    const subtitleAnim = DAYS_ANIMATIONS['days-subtitle-slideIn'];
+
+    // Subtitle "In 2025," slides in from left, then wiggles
+    gsap.fromTo(subtitleRef.current,
+      titleAnim.from,
+      {
+        ...titleAnim.to,
+        duration: titleAnim.duration,
+        ease: titleAnim.ease,
+        delay: titleAnim.delay,
+        onComplete: () => { playWiggle(subtitleRef.current); },
+      }
+    );
+
+    // Title "Love was in the air..." slides in from right, then wiggles
+    gsap.fromTo(titleRef.current,
+      subtitleAnim.from,
+      {
+        ...subtitleAnim.to,
+        duration: subtitleAnim.duration,
+        ease: subtitleAnim.ease,
+        delay: subtitleAnim.delay,
+        onComplete: () => { playWiggle(titleRef.current); },
+      }
+    );
+  }, [isActive]);
+
+  // Reset text animations when leaving slide
+  useEffect(() => {
+    if (!isActive) {
+      hasAnimatedRef.current = false;
+      const titleAnim = DAYS_ANIMATIONS['days-title-slideIn'];
+      const subtitleAnim = DAYS_ANIMATIONS['days-subtitle-slideIn'];
+
+      if (subtitleRef.current) {
+        gsap.set(subtitleRef.current, { ...titleAnim.from, rotation: 0 });
+      }
+      if (titleRef.current) {
+        gsap.set(titleRef.current, { ...subtitleAnim.from, rotation: 0 });
+      }
+    }
+  }, [isActive]);
 
   // Remove heart after animation completes
   const removeHeart = (id: number) => {
@@ -173,21 +200,21 @@ export default function LoveSlide({ isActive = false }: LoveSlideProps) {
 
   // Start heart emission immediately on mount
   useEffect(() => {
+    const spawnConfig = LOVE_ANIMATIONS['love-heart-spawn'];
+    const { zones, sizeRange, interval } = spawnConfig;
+
     // Pre-spawn hearts already mid-flight across the screen, spread vertically
     const screenWidth = window.innerWidth;
     const preSpawnConfigs = [
-      { xPos: 0.1, yPos: 20 },
-      { xPos: 0.25, yPos: 55 },
-      { xPos: 0.4, yPos: 35 },
-      { xPos: 0.55, yPos: 70 },
-      { xPos: 0.7, yPos: 15 },
-      { xPos: 0.85, yPos: 50 },
+      { xPos: 0.15, yPos: zones[1] },
+      { xPos: 0.45, yPos: zones[3] },
+      { xPos: 0.75, yPos: zones[0] },
     ];
 
     const initialHearts: FloatingHeart[] = preSpawnConfigs.map(({ xPos, yPos }) => ({
       id: heartIdRef.current++,
       x: yPos + Math.random() * 10 - 5,
-      size: 20 + Math.random() * 40,
+      size: sizeRange.min + Math.random() * (sizeRange.max - sizeRange.min),
       startX: screenWidth * xPos,
     }));
 
@@ -195,19 +222,19 @@ export default function LoveSlide({ isActive = false }: LoveSlideProps) {
 
     // Track vertical zones for even distribution
     let nextZone = 0;
-    const zones = [10, 25, 40, 55, 70, 85];
 
-    // Even spawning at consistent intervals
+    // Even spawning at consistent intervals (use longer interval for lower density)
+    const lowerDensityInterval = interval * 1.8; // ~1080ms instead of 600ms
     const spawnInterval = setInterval(() => {
       const newHeart: FloatingHeart = {
         id: heartIdRef.current++,
         x: zones[nextZone] + Math.random() * 8 - 4,
-        size: 20 + Math.random() * 40,
+        size: sizeRange.min + Math.random() * (sizeRange.max - sizeRange.min),
         startX: 0,
       };
       setHearts(prev => [...prev, newHeart]);
       nextZone = (nextZone + 1) % zones.length;
-    }, 600);
+    }, lowerDensityInterval);
 
     return () => {
       clearInterval(spawnInterval);
@@ -228,27 +255,59 @@ export default function LoveSlide({ isActive = false }: LoveSlideProps) {
 
       {/* Text centered */}
       <div
-        className="absolute text-center"
+        className="absolute text-center flex flex-col items-center"
         style={{
           top: '50%',
           left: '50%',
           transform: 'translate(-50%, -50%)',
         }}
       >
-        <TiltingText text="In 2025," />
+        {/* Subtitle "In 2025," - slides in from left with wiggle, then tilts */}
+        <div
+          ref={subtitleRef}
+          style={{
+            transform: 'translateX(-120%) rotate(-15deg)',
+          }}
+        >
+          <div
+            style={{
+              transform: `rotate(${TILT_ANGLES[tiltIndex]}deg)`,
+            }}
+          >
+            <p
+              style={{
+                fontFamily: 'var(--font-vt323)',
+                fontSize: '38px',
+                fontWeight: 400,
+                letterSpacing: '-0.04em',
+                lineHeight: '1.25em',
+                textAlign: 'center',
+                color: '#23231A',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              In 2025,
+            </p>
+          </div>
+        </div>
+
+        {/* Title - slides in from right with wiggle */}
         <p
+          ref={titleRef}
+          className="mt-3"
           style={{
             fontFamily: 'var(--font-geist-sans)',
-            fontSize: '40px',
+            fontSize: '44px',
             fontWeight: 500,
             letterSpacing: '-0.04em',
             lineHeight: '1.125em',
             textAlign: 'center',
             color: '#23231A',
-            marginTop: '18px',
+            whiteSpace: 'nowrap',
+            transform: 'translateX(120%) rotate(15deg)',
           }}
         >
-          Love was in the air...
+          love was in the air...
         </p>
       </div>
     </div>

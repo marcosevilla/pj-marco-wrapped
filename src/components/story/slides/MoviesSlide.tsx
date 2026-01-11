@@ -4,6 +4,7 @@ import { useState, useCallback, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import gsap from 'gsap';
 import Counter from '../Counter';
+import Starburst from '../Starburst';
 
 interface Movie {
   id: number;
@@ -16,15 +17,28 @@ interface MoviesSlideProps {
   isActive?: boolean;
 }
 
+// Starburst positions (x, y in %, delay in ms, size in px)
+const STARBURST_POSITIONS = [
+  { x: 6, y: 8, delay: 150, size: 17 },
+  { x: 94, y: 12, delay: 550, size: 19 },
+  { x: 4, y: 35, delay: 300, size: 16 },
+  { x: 96, y: 40, delay: 750, size: 18 },
+  { x: 8, y: 65, delay: 200, size: 20 },
+  { x: 92, y: 70, delay: 600, size: 15 },
+  { x: 5, y: 90, delay: 400, size: 17 },
+  { x: 95, y: 88, delay: 850, size: 16 },
+  { x: 50, y: 3, delay: 500, size: 15 },
+];
+
 const MOVIES: Movie[] = [
   { id: 1, title: 'Nosferatu', director: 'Robert Eggers', poster: '/images/movies/nosferatu.jpg' },
   { id: 2, title: 'Wicked: For Good', director: 'Jon M. Chu', poster: '/images/movies/wicked-for-good.jpg' },
   { id: 3, title: 'Mickey 17', director: 'Bong Joon-ho', poster: '/images/movies/mickey-17.jpg' },
   { id: 4, title: 'Companion', director: 'Drew Hancock', poster: '/images/movies/companion.jpg' },
   { id: 5, title: 'Marty Supreme', director: 'Josh Safdie', poster: '/images/movies/marty-supreme.jpg' },
-  { id: 6, title: 'Materialists', director: 'Sofia Coppola', poster: '/images/movies/materialists-v2.jpg' },
+  { id: 6, title: 'Materialists', director: 'Celine Song', poster: '/images/movies/materialists-v2.jpg' },
   { id: 7, title: 'Bugonia', director: 'Yorgos Lanthimos', poster: '/images/movies/bugonia.jpg' },
-  { id: 8, title: 'Bring Her Back', director: 'Oz Perkins', poster: '/images/movies/bring-her-back-v2.jpg' },
+  { id: 8, title: 'Bring Her Back', director: 'The Philippou Brothers', poster: '/images/movies/bring-her-back-v2.jpg' },
   { id: 9, title: 'Weapons', director: 'Zach Cregger', poster: '/images/movies/weapons.jpg' },
   { id: 10, title: 'Zootopia 2', director: 'Byron Howard', poster: '/images/movies/zootopia-2.jpg' },
   { id: 11, title: "Howl's Moving Castle", director: 'Hayao Miyazaki', poster: '/images/movies/howls-moving-castle.jpg' },
@@ -305,13 +319,45 @@ export default function MoviesSlide({ isActive = false }: MoviesSlideProps) {
       ref={containerRef}
       className="absolute inset-0 font-sans overflow-hidden flex flex-col"
       style={{
-        background: 'var(--bg-primary)',
+        backgroundColor: '#141414',
       }}
     >
+      {/* Scattered starburst animations */}
+      {STARBURST_POSITIONS.map((star, index) => (
+        <div
+          key={index}
+          className="absolute"
+          style={{
+            left: `${star.x}%`,
+            top: `${star.y}%`,
+            transform: 'translate(-50%, -50%)',
+            zIndex: 0,
+          }}
+        >
+          <Starburst
+            size={star.size}
+            duration={1500}
+            delay={star.delay}
+            loop={true}
+            color="#FBCC23"
+          />
+        </div>
+      ))}
+
       {/* Top section - Stats */}
-      <div className="flex flex-col items-center ds-page-top ds-page-padding">
+      <div className="flex flex-col items-center ds-page-top ds-page-padding relative z-10">
         {/* Big number */}
-        <div ref={numberRef} className="opacity-0 ds-stat ds-text-primary">
+        <div
+          ref={numberRef}
+          className="opacity-0"
+          style={{
+            fontFamily: 'var(--font-geist-sans)',
+            fontSize: '72px',
+            fontWeight: 600,
+            letterSpacing: '-0.02em',
+            color: '#EFF1ED',
+          }}
+        >
           {showCounter ? (
             <Counter end={11} duration={800} delay={0} />
           ) : (
@@ -322,8 +368,14 @@ export default function MoviesSlide({ isActive = false }: MoviesSlideProps) {
         {/* Subtitle */}
         <div
           ref={subtitleRef}
-          className="opacity-0 text-center mt-2 ds-body ds-text-secondary"
-          style={{ maxWidth: '280px' }}
+          className="opacity-0 text-center mt-2"
+          style={{
+            fontFamily: 'var(--font-vt323)',
+            fontSize: '24px',
+            lineHeight: '1.4em',
+            color: 'rgba(239, 241, 237, 0.8)',
+            maxWidth: '280px',
+          }}
         >
           We watched 11 movies in theatres together. Nicole Kidman would be proud.
         </div>
@@ -332,7 +384,7 @@ export default function MoviesSlide({ isActive = false }: MoviesSlideProps) {
       {/* Carousel - vertically centered with fixed height */}
       <div
         ref={carouselRef}
-        className="flex-1 flex flex-col items-center justify-center cursor-grab active:cursor-grabbing opacity-0"
+        className="flex-1 flex flex-col items-center justify-center cursor-grab active:cursor-grabbing opacity-0 relative z-10"
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
@@ -366,6 +418,7 @@ export default function MoviesSlide({ isActive = false }: MoviesSlideProps) {
                   className="relative w-full h-full overflow-hidden rounded-sm"
                   style={{
                     boxShadow: '0px 8px 24px rgba(0, 0, 0, 0.3), 0px 4px 8px rgba(0, 0, 0, 0.2)',
+                    backgroundColor: '#1a1a1a',
                   }}
                 >
                   <Image
@@ -391,12 +444,29 @@ export default function MoviesSlide({ isActive = false }: MoviesSlideProps) {
             transition: 'opacity 0.3s ease',
           }}
         >
-          <p className="ds-header ds-text-primary">
-            {currentMovie.title}
-          </p>
-          <p className="ds-label ds-text-tertiary mt-1">
-            Dir. {currentMovie.director}
-          </p>
+          <div>
+            <p
+              style={{
+                fontFamily: 'var(--font-geist-sans)',
+                fontSize: '24px',
+                fontWeight: 600,
+                letterSpacing: '-0.02em',
+                color: '#EFF1ED',
+              }}
+            >
+              {currentMovie.title}
+            </p>
+            <p
+              className="mt-1"
+              style={{
+                fontFamily: 'var(--font-vt323)',
+                fontSize: '20px',
+                color: 'rgba(239, 241, 237, 0.6)',
+              }}
+            >
+              Dir. {currentMovie.director}
+            </p>
+          </div>
         </div>
       </div>
     </div>

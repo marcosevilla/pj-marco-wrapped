@@ -4,6 +4,11 @@ import { useEffect, useState, useRef } from 'react';
 import Image from 'next/image';
 import gsap from 'gsap';
 import Starburst from '../Starburst';
+import {
+  INTRO_ANIMATIONS,
+  DURATION,
+  EASING,
+} from '@/config/animations';
 
 interface IntroSlideProps {
   isActive?: boolean;
@@ -35,8 +40,16 @@ const HOMIES_OFFSETS = [
   { x: 24, y: 0 },     // Third copy (more right - front)
 ];
 
-// Stop-motion tilt angles for floating heads
-const TILT_ANGLES = [-3, 2, -2, 3, 0];
+// Get tilt angles from config
+const TILT_ANGLES = INTRO_ANIMATIONS['intro-heads-tilt'].angles;
+
+// 8-bit pixel corner clip path
+const PIXEL_CORNERS = `polygon(
+  0 8px, 4px 8px, 4px 4px, 8px 4px, 8px 0,
+  calc(100% - 8px) 0, calc(100% - 8px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 8px, 100% 8px,
+  100% calc(100% - 8px), calc(100% - 4px) calc(100% - 8px), calc(100% - 4px) calc(100% - 4px), calc(100% - 8px) calc(100% - 4px), calc(100% - 8px) 100%,
+  8px 100%, 8px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 8px), 0 calc(100% - 8px)
+)`;
 
 export default function IntroSlide({ isActive, onStartExperience, onAnimationComplete }: IntroSlideProps) {
   const [hasStarted, setHasStarted] = useState(false);
@@ -50,6 +63,7 @@ export default function IntroSlide({ isActive, onStartExperience, onAnimationCom
   const pjHeadRef = useRef<HTMLDivElement>(null);
   const marcoHeadRef = useRef<HTMLDivElement>(null);
   const homiesRef = useRef<HTMLDivElement>(null);
+  const isFirstPlayRef = useRef(true); // Track if this is the first time playing
 
   // Handle CTA button tap
   const handleStart = () => {
@@ -62,14 +76,22 @@ export default function IntroSlide({ isActive, onStartExperience, onAnimationCom
 
   // Entry animation sequence
   const runEntryAnimations = () => {
+    const homiesAnim = INTRO_ANIMATIONS['intro-homies-slideIn'];
+    const pjHeadAnim = INTRO_ANIMATIONS['intro-pjHead-slideIn'];
+    const marcoHeadAnim = INTRO_ANIMATIONS['intro-marcoHead-slideIn'];
+    const pjMarcoTextAnim = INTRO_ANIMATIONS['intro-pjmarcoText-slideIn'];
+    const wrappedTextAnim = INTRO_ANIMATIONS['intro-wrappedText-slideIn'];
+    const yearImageAnim = INTRO_ANIMATIONS['intro-yearImage-slideIn'];
+    const wiggle = INTRO_ANIMATIONS['intro-landing-wiggle'];
+
     // 1. Homies (main PJ+Marco image) slides in from left
     gsap.fromTo(
       homiesRef.current,
-      { x: '-150%' },
+      homiesAnim.from,
       {
-        x: 0,
-        duration: 0.5,
-        ease: 'steps(8)',
+        ...homiesAnim.to,
+        duration: homiesAnim.duration,
+        ease: homiesAnim.ease,
         onComplete: () => {
           // Start tilt animations after homies lands
           setAnimationsActive(true);
@@ -77,44 +99,42 @@ export default function IntroSlide({ isActive, onStartExperience, onAnimationCom
       }
     );
 
-    // 2. Floating heads slide in (staggered by 0.15s)
+    // 2. Floating heads slide in (staggered)
     gsap.fromTo(
       pjHeadRef.current,
-      { x: '-200%' },
+      pjHeadAnim.from,
       {
-        x: 0,
-        duration: 0.5,
-        ease: 'steps(8)',
-        delay: 0.15,
+        ...pjHeadAnim.to,
+        duration: pjHeadAnim.duration,
+        ease: pjHeadAnim.ease,
+        delay: pjHeadAnim.delay,
       }
     );
 
     gsap.fromTo(
       marcoHeadRef.current,
-      { x: '200%' },
+      marcoHeadAnim.from,
       {
-        x: 0,
-        duration: 0.5,
-        ease: 'steps(8)',
-        delay: 0.15,
+        ...marcoHeadAnim.to,
+        duration: marcoHeadAnim.duration,
+        ease: marcoHeadAnim.ease,
+        delay: marcoHeadAnim.delay,
       }
     );
 
     // 3. Text animations (after images land) - PJ+Marco from left
     gsap.fromTo(
       pjMarcoRef.current,
-      { x: '-100vw', rotation: -15 },
+      pjMarcoTextAnim.from,
       {
-        x: 0,
-        rotation: 0,
-        duration: 0.5,
-        ease: 'steps(8)',
-        delay: 0.65,
+        ...pjMarcoTextAnim.to,
+        duration: pjMarcoTextAnim.duration,
+        ease: pjMarcoTextAnim.ease,
+        delay: pjMarcoTextAnim.delay,
         onComplete: () => {
-          gsap.set(pjMarcoRef.current, { rotation: -4 });
-          setTimeout(() => gsap.set(pjMarcoRef.current, { rotation: 2 }), 80);
-          setTimeout(() => gsap.set(pjMarcoRef.current, { rotation: -2 }), 160);
-          setTimeout(() => gsap.set(pjMarcoRef.current, { rotation: 0 }), 240);
+          wiggle.sequence.forEach((rotation, i) => {
+            setTimeout(() => gsap.set(pjMarcoRef.current, { rotation }), i * wiggle.frameDelay);
+          });
         },
       }
     );
@@ -122,18 +142,17 @@ export default function IntroSlide({ isActive, onStartExperience, onAnimationCom
     // Wrapped from right
     gsap.fromTo(
       wrappedRef.current,
-      { x: '100vw', rotation: 15 },
+      wrappedTextAnim.from,
       {
-        x: 0,
-        rotation: 0,
-        duration: 0.5,
-        ease: 'steps(8)',
-        delay: 0.85,
+        ...wrappedTextAnim.to,
+        duration: wrappedTextAnim.duration,
+        ease: wrappedTextAnim.ease,
+        delay: wrappedTextAnim.delay,
         onComplete: () => {
-          gsap.set(wrappedRef.current, { rotation: 4 });
-          setTimeout(() => gsap.set(wrappedRef.current, { rotation: -2 }), 80);
-          setTimeout(() => gsap.set(wrappedRef.current, { rotation: 2 }), 160);
-          setTimeout(() => gsap.set(wrappedRef.current, { rotation: 0 }), 240);
+          const wrappedWiggle = [1.5, -1, 0.5, 0]; // Subtle wiggle
+          wrappedWiggle.forEach((rotation, i) => {
+            setTimeout(() => gsap.set(wrappedRef.current, { rotation }), i * wiggle.frameDelay);
+          });
         },
       }
     );
@@ -141,22 +160,23 @@ export default function IntroSlide({ isActive, onStartExperience, onAnimationCom
     // 2025 from bottom
     gsap.fromTo(
       yearImageRef.current,
-      { y: '100vh', rotation: 10 },
+      yearImageAnim.from,
       {
-        y: 0,
-        rotation: 0,
-        duration: 0.5,
-        ease: 'steps(8)',
-        delay: 1.05,
+        ...yearImageAnim.to,
+        duration: yearImageAnim.duration,
+        ease: yearImageAnim.ease,
+        delay: yearImageAnim.delay,
         onComplete: () => {
-          gsap.set(yearImageRef.current, { rotation: -3 });
-          setTimeout(() => gsap.set(yearImageRef.current, { rotation: 2 }), 80);
-          setTimeout(() => gsap.set(yearImageRef.current, { rotation: -1 }), 160);
-          setTimeout(() => {
-            gsap.set(yearImageRef.current, { rotation: 0 });
-            // All animations complete - enable swiping
-            onAnimationComplete?.();
-          }, 240);
+          const yearWiggle = [-1.5, 1, -0.5, 0]; // Subtle wiggle
+          yearWiggle.forEach((rotation, i) => {
+            setTimeout(() => {
+              gsap.set(yearImageRef.current, { rotation });
+              // All animations complete - enable swiping
+              if (i === yearWiggle.length - 1) {
+                onAnimationComplete?.();
+              }
+            }, i * wiggle.frameDelay);
+          });
         },
       }
     );
@@ -166,9 +186,10 @@ export default function IntroSlide({ isActive, onStartExperience, onAnimationCom
   useEffect(() => {
     if (!isActive || !animationsActive) return;
 
+    const { frames, interval: intervalMs } = INTRO_ANIMATIONS['intro-homies-stopMotion'];
     const interval = setInterval(() => {
-      setHomiesFrame((prev) => (prev >= 3 ? 1 : prev + 1));
-    }, 400);
+      setHomiesFrame((prev) => (prev >= frames ? 1 : prev + 1));
+    }, intervalMs);
 
     return () => clearInterval(interval);
   }, [isActive, animationsActive]);
@@ -177,12 +198,67 @@ export default function IntroSlide({ isActive, onStartExperience, onAnimationCom
   useEffect(() => {
     if (!isActive || !animationsActive) return;
 
+    const { interval: intervalMs } = INTRO_ANIMATIONS['intro-heads-tilt'];
     const interval = setInterval(() => {
       setHeadTiltIndex((prev) => (prev + 1) % TILT_ANGLES.length);
-    }, 300);
+    }, intervalMs);
 
     return () => clearInterval(interval);
   }, [isActive, animationsActive]);
+
+  // Reset animations when leaving the slide (but keep hasStarted true)
+  useEffect(() => {
+    if (!isActive) {
+      // Reset animation state but NOT hasStarted (button stays hidden)
+      setAnimationsActive(false);
+      setHomiesFrame(1);
+      setHeadTiltIndex(0);
+
+      // Get animation configs for initial positions
+      const homiesAnim = INTRO_ANIMATIONS['intro-homies-slideIn'];
+      const pjHeadAnim = INTRO_ANIMATIONS['intro-pjHead-slideIn'];
+      const marcoHeadAnim = INTRO_ANIMATIONS['intro-marcoHead-slideIn'];
+      const pjMarcoTextAnim = INTRO_ANIMATIONS['intro-pjmarcoText-slideIn'];
+      const wrappedTextAnim = INTRO_ANIMATIONS['intro-wrappedText-slideIn'];
+      const yearImageAnim = INTRO_ANIMATIONS['intro-yearImage-slideIn'];
+
+      // Reset all elements to their initial off-screen positions
+      if (homiesRef.current) {
+        gsap.set(homiesRef.current, { ...homiesAnim.from, rotation: 0 });
+      }
+      if (pjHeadRef.current) {
+        gsap.set(pjHeadRef.current, { ...pjHeadAnim.from, rotation: 0 });
+      }
+      if (marcoHeadRef.current) {
+        gsap.set(marcoHeadRef.current, { ...marcoHeadAnim.from, rotation: 0 });
+      }
+      if (pjMarcoRef.current) {
+        gsap.set(pjMarcoRef.current, { ...pjMarcoTextAnim.from, rotation: 0 });
+      }
+      if (wrappedRef.current) {
+        gsap.set(wrappedRef.current, { ...wrappedTextAnim.from, rotation: 0 });
+      }
+      if (yearImageRef.current) {
+        gsap.set(yearImageRef.current, { ...yearImageAnim.from, rotation: 0 });
+      }
+    }
+  }, [isActive]);
+
+  // Auto-play animations when re-entering slide (if button was already clicked)
+  useEffect(() => {
+    if (isActive && hasStarted) {
+      // Skip on first play (button click already triggers animations)
+      if (isFirstPlayRef.current) {
+        isFirstPlayRef.current = false;
+        return;
+      }
+      // Small delay to ensure reset has completed
+      const timer = setTimeout(() => {
+        runEntryAnimations();
+      }, 50);
+      return () => clearTimeout(timer);
+    }
+  }, [isActive, hasStarted]);
 
   return (
     <div
@@ -190,52 +266,69 @@ export default function IntroSlide({ isActive, onStartExperience, onAnimationCom
     >
       {/* CTA Button - shown before start */}
       {!hasStarted && (
-        <button
-          onClick={handleStart}
-          className="absolute z-30 cursor-pointer active:scale-95 transition-transform"
-          style={{
-            backgroundColor: '#FFFFFF',
-            borderRadius: '24px',
-            padding: '16px 24px',
-            border: 'none',
-          }}
-        >
-          <span
+        <div className="absolute z-30">
+          {/* Outer border using clip-path */}
+          <div
             style={{
-              fontFamily: 'var(--font-geist-sans)',
-              fontWeight: 600,
-              fontSize: '16px',
-              letterSpacing: '-0.04em',
-              color: '#23231A',
-              lineHeight: '1',
+              padding: '2px',
+              backgroundColor: '#FBCC23',
+              clipPath: PIXEL_CORNERS,
             }}
           >
-            Take a trip down memory lane
-          </span>
-        </button>
+            {/* Inner button */}
+            <button
+              onClick={handleStart}
+              className="cursor-pointer active:scale-95 transition-transform"
+              style={{
+                backgroundColor: '#141414',
+                padding: '12px 24px',
+                border: 'none',
+                clipPath: PIXEL_CORNERS,
+              }}
+            >
+              <span
+                style={{
+                  fontFamily: 'var(--font-vt323)',
+                  fontWeight: 400,
+                  fontSize: '30px',
+                  color: '#FBCC23',
+                  lineHeight: '1',
+                }}
+              >
+                Let&apos;s rewind
+              </span>
+            </button>
+          </div>
+        </div>
       )}
 
       {/* Main title composition - matching Figma Group 30 exactly */}
-      <div className="relative z-10" style={{ width: '376px', height: '152px', marginTop: '-120px' }}>
+      <div className="relative z-10" style={{ width: '400px', height: '180px', marginTop: '-120px' }}>
         {/* PJ+Marco text - slides in from left after images */}
         <div
           ref={pjMarcoRef}
           className="absolute"
           style={{
-            top: '39px',
+            top: '-20px',
             left: '0',
-            transform: hasStarted ? undefined : 'translateX(-100vw)',
+            transform: 'translateX(-100vw) rotate(-30deg)',
           }}
         >
-          <Image
-            src="/images/main-title/PJMarco.png"
-            alt="PJ+Marco"
-            width={534}
-            height={122}
-            className="w-auto h-auto"
-            style={{ width: '186px', height: 'auto' }}
-            priority
-          />
+          <span
+            style={{
+              fontFamily: 'var(--font-vt323)',
+              fontSize: '56px',
+              fontWeight: 400,
+              color: '#EFF1ED',
+              letterSpacing: '-0.02em',
+              lineHeight: 1,
+              whiteSpace: 'nowrap',
+              display: 'inline-block',
+              transform: 'rotate(-30deg)',
+            }}
+          >
+            PJ+Marco
+          </span>
         </div>
 
         {/* Homies - slides in from left first */}
@@ -243,10 +336,10 @@ export default function IntroSlide({ isActive, onStartExperience, onAnimationCom
           ref={homiesRef}
           className="absolute"
           style={{
-            top: '0',
-            left: '162px',
+            top: '0px',
+            left: '120px',
             zIndex: 1,
-            transform: hasStarted ? undefined : 'translateX(-150%)',
+            transform: 'translateX(-250%)',
           }}
         >
           <div className="relative" style={{ width: '216px', height: '125px' }}>
@@ -266,7 +359,7 @@ export default function IntroSlide({ isActive, onStartExperience, onAnimationCom
                   width={498}
                   height={375}
                   className="w-auto h-auto"
-                  style={{ width: '166px', height: '125px' }}
+                  style={{ width: '200px', height: '150px' }}
                   priority
                 />
               </div>
@@ -279,10 +372,10 @@ export default function IntroSlide({ isActive, onStartExperience, onAnimationCom
           ref={wrappedRef}
           className="absolute"
           style={{
-            top: '97px',
-            left: '113px',
+            top: '110px',
+            left: '60px',
             zIndex: 10,
-            transform: hasStarted ? undefined : 'translateX(100vw)',
+            transform: 'translateX(100vw)',
           }}
         >
           <Image
@@ -291,7 +384,7 @@ export default function IntroSlide({ isActive, onStartExperience, onAnimationCom
             width={770}
             height={192}
             className="w-auto h-auto"
-            style={{ width: '263px', height: 'auto' }}
+            style={{ width: '300px', height: 'auto' }}
             priority
           />
         </div>
@@ -313,7 +406,7 @@ export default function IntroSlide({ isActive, onStartExperience, onAnimationCom
             duration={1500}
             delay={star.delay}
             loop={true}
-            color="#FB9723"
+            color="#FBCC23"
           />
         </div>
       ))}
@@ -325,7 +418,7 @@ export default function IntroSlide({ isActive, onStartExperience, onAnimationCom
         style={{
           left: '3.5%',
           top: '56%',
-          transform: hasStarted ? undefined : 'translateX(-200%)',
+          transform: 'translateX(-200%)',
         }}
       >
         <div style={{ transform: animationsActive ? `rotate(${TILT_ANGLES[headTiltIndex]}deg)` : 'none' }}>
@@ -341,26 +434,29 @@ export default function IntroSlide({ isActive, onStartExperience, onAnimationCom
         </div>
       </div>
 
-      {/* 2025 image - slides in from bottom */}
+      {/* 2025 text - slides in from bottom */}
       <div
         ref={yearImageRef}
         className="absolute"
         style={{
-          left: '37.7%',
+          left: '50%',
           top: '60%',
-          transform: hasStarted ? undefined : 'translateY(100vh)',
+          transform: 'translateX(-50%) translateY(100vh)',
         }}
       >
         <div style={{ transform: animationsActive ? `rotate(${TILT_ANGLES[(headTiltIndex + 2) % TILT_ANGLES.length]}deg)` : 'none' }}>
-          <Image
-            src="/images/main-title/2025-image.png"
-            alt="2025"
-            width={333}
-            height={160}
-            className="w-auto h-auto"
-            style={{ width: '114px', height: 'auto' }}
-            priority
-          />
+          <span
+            style={{
+              fontFamily: 'var(--font-vt323)',
+              fontSize: '60px',
+              fontWeight: 400,
+              color: '#FBCC23',
+              letterSpacing: '0.02em',
+              lineHeight: 1,
+            }}
+          >
+            2025
+          </span>
         </div>
       </div>
 
@@ -371,7 +467,7 @@ export default function IntroSlide({ isActive, onStartExperience, onAnimationCom
         style={{
           left: '74.2%',
           top: '58.5%',
-          transform: hasStarted ? undefined : 'translateX(200%)',
+          transform: 'translateX(200%)',
         }}
       >
         <div style={{ transform: animationsActive ? `rotate(${-TILT_ANGLES[headTiltIndex]}deg)` : 'none' }}>

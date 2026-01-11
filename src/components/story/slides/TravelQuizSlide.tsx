@@ -1,12 +1,33 @@
 'use client';
 
 import { useState, useEffect, useCallback, useMemo } from 'react';
+import Image from 'next/image';
+import Starburst from '../Starburst';
 
 // ==============================================
 // TOGGLE THIS TO SWITCH BETWEEN STYLES
 // Set to false to revert to original button style
 // ==============================================
 const USE_STAMP_STYLE = false;
+
+// Design system colors
+const YELLOW = '#FBCC23';
+const DARK_BG = '#141414';
+const CREAM = '#EFF1ED';
+
+// Starburst positions (x, y in %, delay in ms, size in px)
+const STARBURST_POSITIONS = [
+  { x: 8, y: 6, delay: 200, size: 17 },
+  { x: 92, y: 10, delay: 600, size: 19 },
+  { x: 5, y: 30, delay: 400, size: 15 },
+  { x: 95, y: 35, delay: 800, size: 18 },
+  { x: 10, y: 55, delay: 100, size: 20 },
+  { x: 90, y: 60, delay: 500, size: 16 },
+  { x: 6, y: 80, delay: 300, size: 17 },
+  { x: 94, y: 85, delay: 700, size: 19 },
+  { x: 50, y: 3, delay: 250, size: 15 },
+  { x: 3, y: 45, delay: 850, size: 18 },
+];
 
 interface TravelQuizSlideProps {
   isActive?: boolean;
@@ -220,7 +241,15 @@ const WRONG_CITIES = [
   'Reno',            // Tricky - similar Nevada city
 ];
 
-// Generate unique floating animation parameters for each city
+// 8-bit pixel corner clip path
+const PIXEL_CORNERS = `polygon(
+  0 8px, 4px 8px, 4px 4px, 8px 4px, 8px 0,
+  calc(100% - 8px) 0, calc(100% - 8px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 8px, 100% 8px,
+  100% calc(100% - 8px), calc(100% - 4px) calc(100% - 8px), calc(100% - 4px) calc(100% - 4px), calc(100% - 8px) calc(100% - 4px), calc(100% - 8px) 100%,
+  8px 100%, 8px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 8px), 0 calc(100% - 8px)
+)`;
+
+// Generate unique floating animation parameters for each city (used for stamp style)
 const FLOAT_ANIMATIONS = Array.from({ length: 15 }, (_, index) => {
   const seed = index * 5 + 2;
   return {
@@ -432,16 +461,57 @@ export default function TravelQuizSlide({
     <div
       className="absolute inset-0 flex flex-col items-center justify-center font-sans overflow-hidden px-4"
       style={{
-        backgroundColor: 'var(--bg-primary)',
+        backgroundColor: DARK_BG,
       }}
     >
+      {/* Scattered starburst animations */}
+      {STARBURST_POSITIONS.map((star, index) => (
+        <div
+          key={index}
+          className="absolute"
+          style={{
+            left: `${star.x}%`,
+            top: `${star.y}%`,
+            transform: 'translate(-50%, -50%)',
+            zIndex: 0,
+          }}
+        >
+          <Starburst
+            size={star.size}
+            duration={1500}
+            delay={star.delay}
+            loop={true}
+            color={YELLOW}
+          />
+        </div>
+      ))}
+
       {/* Inject floating animation keyframes */}
       <style>
         {floatKeyframes.map(f => f.keyframe).join('\n')}
       </style>
 
-      {/* Centered content wrapper */}
-      <div className="w-full max-w-xl flex flex-col items-center">
+      {/* 8-bit Earth in background */}
+      <div
+        className="absolute"
+        style={{
+          top: '8%',
+          left: '50%',
+          transform: 'translateX(-50%)',
+          zIndex: 5,
+        }}
+      >
+        <Image
+          src="/images/earth-8bit-new.svg"
+          alt="8-bit Earth"
+          width={240}
+          height={240}
+          priority
+        />
+      </div>
+
+      {/* Centered content wrapper - lowered */}
+      <div className="w-full max-w-xl flex flex-col items-center" style={{ zIndex: 10, marginTop: '180px' }}>
         {/* Question text */}
         <div
           className="pb-8 text-center"
@@ -452,8 +522,17 @@ export default function TravelQuizSlide({
             transition: 'opacity 600ms ease-out, filter 600ms ease-out, transform 500ms ease-out',
           }}
         >
-          <p className="ds-body ds-text-primary-dark font-semibold">
-            Our 2025 world tour. Where&apos;d we go again?
+          <p
+            style={{
+              fontFamily: 'var(--font-vt323)',
+              fontSize: '28px',
+              color: CREAM,
+              fontWeight: 400,
+              letterSpacing: '-0.04em',
+              lineHeight: '1.3em',
+            }}
+          >
+            This year we needed a vacation from our vacations. Can you remember where we travelled to in 2025?
           </p>
         </div>
 
@@ -468,7 +547,7 @@ export default function TravelQuizSlide({
           }}
         >
           <div
-            className={USE_STAMP_STYLE ? 'grid grid-cols-5 gap-2 justify-items-center items-center' : 'grid grid-cols-3 gap-4 justify-items-center'}
+            className={USE_STAMP_STYLE ? 'grid grid-cols-5 gap-2 justify-items-center items-center' : 'flex flex-wrap gap-3 justify-center'}
           >
             {shuffledCities.map((city, index) => {
               const isSelected = selectedCities.has(city.name);
@@ -485,9 +564,9 @@ export default function TravelQuizSlide({
               const stampRotation = STAMP_ROTATIONS[index % STAMP_ROTATIONS.length];
 
               // Determine colors and styles based on state
-              let backgroundColor = '#000000';
-              let textColor = '#FFFFFF';
-              let borderStyle = 'none';
+              let backgroundColor = 'transparent';
+              let textColor = YELLOW;
+              let boxShadow = `inset 0 0 0 2px ${YELLOW}`;
               let resultText = '';
               let ResultIcon = null;
 
@@ -504,12 +583,14 @@ export default function TravelQuizSlide({
 
               if (!hasChecked) {
                 if (isSelected) {
-                  backgroundColor = USE_STAMP_STYLE ? 'transparent' : '#F3FE54';
-                  textColor = USE_STAMP_STYLE ? '#15803d' : '#000000';
+                  backgroundColor = USE_STAMP_STYLE ? 'transparent' : YELLOW;
+                  textColor = USE_STAMP_STYLE ? '#15803d' : DARK_BG;
+                  boxShadow = 'none';
                   stampBorderColor = '#15803d';
                   stampOpacity = 1;
                 } else if (isHovered) {
-                  borderStyle = USE_STAMP_STYLE ? 'none' : '2px dashed #FFFFFF';
+                  boxShadow = `inset 0 0 0 2px ${CREAM}`;
+                  textColor = CREAM;
                   stampOpacity = 1;
                 }
               } else if (isRevealed || animationPhase === 'sorted') {
@@ -517,6 +598,7 @@ export default function TravelQuizSlide({
                 if (state === 'correct') {
                   backgroundColor = USE_STAMP_STYLE ? 'transparent' : '#22C55E';
                   textColor = USE_STAMP_STYLE ? '#15803d' : '#FFFFFF';
+                  boxShadow = 'none';
                   stampBorderColor = '#15803d';
                   stampOpacity = 1;
                   resultText = 'Correct';
@@ -528,6 +610,7 @@ export default function TravelQuizSlide({
                 } else if (state === 'incorrect') {
                   backgroundColor = USE_STAMP_STYLE ? 'transparent' : '#EF4444';
                   textColor = USE_STAMP_STYLE ? '#dc2626' : '#FFFFFF';
+                  boxShadow = 'none';
                   stampBorderColor = '#dc2626';
                   stampOpacity = 1;
                   resultText = 'Wrong';
@@ -537,19 +620,22 @@ export default function TravelQuizSlide({
                     </svg>
                   );
                 } else if (state === 'missed') {
-                  backgroundColor = USE_STAMP_STYLE ? 'transparent' : '#6B7280';
-                  textColor = USE_STAMP_STYLE ? '#6B7280' : '#FFFFFF';
+                  backgroundColor = USE_STAMP_STYLE ? 'transparent' : 'rgba(107, 114, 128, 0.5)';
+                  textColor = USE_STAMP_STYLE ? '#6B7280' : CREAM;
+                  boxShadow = 'none';
                   stampBorderColor = '#6B7280';
                   stampOpacity = 0.7;
                   resultText = 'Missed';
                   ResultIcon = () => (
                     <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-                      <circle cx="6" cy="6" r="4" stroke={USE_STAMP_STYLE ? '#6B7280' : '#FFFFFF'} strokeWidth="2" fill="none" />
+                      <circle cx="6" cy="6" r="4" stroke={USE_STAMP_STYLE ? '#6B7280' : CREAM} strokeWidth="2" fill="none" />
                     </svg>
                   );
                 } else {
                   // default (wrong but not selected)
                   stampOpacity = 0.4;
+                  boxShadow = `inset 0 0 0 2px rgba(251, 204, 35, 0.3)`;
+                  textColor = `rgba(251, 204, 35, 0.3)`;
                 }
               }
 
@@ -563,14 +649,8 @@ export default function TravelQuizSlide({
                     transitionDelay: hasChecked ? '0ms' : `${delay}ms`,
                   }}
                 >
-                  {/* Floating animation wrapper */}
-                  <div
-                    style={{
-                      animation: isInteractive
-                        ? `${floatAnim.keyframeName} ${floatAnim.duration}s ease-in-out ${floatAnim.delay}s infinite`
-                        : 'none',
-                    }}
-                  >
+                  {/* Button wrapper (no floating animation) */}
+                  <div>
                     <button
                       onClick={() => toggleCity(city.name)}
                       onMouseEnter={() => !hasChecked && setHoveredIndex(index)}
@@ -587,12 +667,11 @@ export default function TravelQuizSlide({
                         transform: `rotate(${stampRotation}deg)`,
                         opacity: stampOpacity,
                       } : {
-                        // ORIGINAL STYLE
-                        width: '170px',
-                        height: hasChecked ? '64px' : '54px',
+                        // ORIGINAL STYLE - 8-bit style with auto width
+                        padding: '10px 16px',
                         backgroundColor,
-                        borderRadius: '8px',
-                        border: borderStyle,
+                        clipPath: PIXEL_CORNERS,
+                        boxShadow,
                         cursor: hasChecked ? 'default' : 'pointer',
                       }}
                     >
@@ -610,21 +689,21 @@ export default function TravelQuizSlide({
                         className="text-center leading-tight"
                         style={USE_STAMP_STYLE ? {
                           // STAMP STYLE
-                          fontFamily: 'var(--font-geist-mono)',
+                          fontFamily: 'var(--font-vt323)',
                           color: stampBorderColor,
-                          fontSize: 'var(--font-caption)',
+                          fontSize: '30px',
                           fontWeight: 700,
                           letterSpacing: '0.05em',
                           textTransform: 'uppercase',
                           transform: `rotate(${-stampRotation}deg)`,
                           padding: '0 8px',
                         } : {
-                          // ORIGINAL STYLE
-                          fontFamily: 'var(--font-geist-sans)',
+                          // ORIGINAL STYLE - 8-bit font
+                          fontFamily: 'var(--font-vt323)',
                           color: textColor,
-                          fontSize: 'var(--font-label)',
-                          fontWeight: 600,
-                          letterSpacing: '0.02em',
+                          fontSize: '20px',
+                          fontWeight: 400,
+                          letterSpacing: '-0.02em',
                         }}
                       >
                         {city.name}
@@ -661,12 +740,12 @@ export default function TravelQuizSlide({
                         >
                           {ResultIcon && <ResultIcon />}
                           <span
-                            className="font-semibold"
                             style={{
-                              fontFamily: USE_STAMP_STYLE ? 'var(--font-geist-mono)' : 'var(--font-geist-sans)',
+                              fontFamily: 'var(--font-vt323)',
                               color: USE_STAMP_STYLE ? stampBorderColor : textColor,
-                              fontSize: 'var(--font-caption)',
-                              letterSpacing: '0.02em',
+                              fontSize: USE_STAMP_STYLE ? '30px' : '16px',
+                              fontWeight: 400,
+                              letterSpacing: '-0.02em',
                               opacity: 0.95,
                               textTransform: USE_STAMP_STYLE ? 'uppercase' : 'none',
                             }}
@@ -694,7 +773,16 @@ export default function TravelQuizSlide({
         >
           {hasChecked && animationPhase === 'sorted' ? (
             <div className="text-center">
-              <p className="ds-body ds-text-primary-dark font-semibold mb-3">
+              <p
+                style={{
+                  fontFamily: 'var(--font-vt323)',
+                  fontSize: '24px',
+                  fontWeight: 400,
+                  letterSpacing: '-0.04em',
+                  color: CREAM,
+                  marginBottom: '12px',
+                }}
+              >
                 {Array.from(selectedCities).filter(
                   (name) => CORRECT_CITIES.includes(name)
                 ).length}{' '}
@@ -702,7 +790,17 @@ export default function TravelQuizSlide({
               </p>
               <button
                 onClick={() => onNavigateNext?.()}
-                className="ds-button ds-button-primary"
+                style={{
+                  fontFamily: 'var(--font-vt323)',
+                  fontSize: '20px',
+                  fontWeight: 400,
+                  padding: '12px 24px',
+                  backgroundColor: YELLOW,
+                  color: DARK_BG,
+                  clipPath: PIXEL_CORNERS,
+                  cursor: 'pointer',
+                  border: 'none',
+                }}
               >
                 Continue
               </button>
@@ -712,7 +810,17 @@ export default function TravelQuizSlide({
               <button
                 onClick={handleCheckAnswers}
                 disabled={!canCheck}
-                className="ds-button ds-button-primary"
+                style={{
+                  fontFamily: 'var(--font-vt323)',
+                  fontSize: '20px',
+                  fontWeight: 400,
+                  padding: '12px 24px',
+                  backgroundColor: canCheck ? YELLOW : 'rgba(251, 204, 35, 0.3)',
+                  color: canCheck ? DARK_BG : 'rgba(20, 20, 20, 0.5)',
+                  clipPath: PIXEL_CORNERS,
+                  cursor: canCheck ? 'pointer' : 'not-allowed',
+                  border: 'none',
+                }}
               >
                 Check Answers
               </button>

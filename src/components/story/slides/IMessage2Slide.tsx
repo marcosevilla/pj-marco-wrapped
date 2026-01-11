@@ -1,438 +1,247 @@
 'use client';
 
-import { useEffect, useRef, useState, useCallback } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import Image from 'next/image';
 import gsap from 'gsap';
+import { EASING } from '@/config/animations';
+import Starburst from '../Starburst';
 
 interface IMessage2SlideProps {
   isActive?: boolean;
 }
 
-interface Message {
-  id: number;
-  text: string;
-  type: 'sender' | 'recipient';
-  hasInvisibleInk: boolean;
-}
-
-const MESSAGES: Message[] = [
-  { id: 1, text: 'This year we exchanged\n15,930 texts in total.', type: 'sender', hasInvisibleInk: true },
-  { id: 2, text: 'Marco sent 8,430 texts (53%)', type: 'recipient', hasInvisibleInk: true },
-  { id: 3, text: 'PJ sent 7,500 texts (47%)', type: 'sender', hasInvisibleInk: true },
-  { id: 4, text: 'omg our longest texting streak\nwas 140 days !!', type: 'recipient', hasInvisibleInk: true },
-  { id: 5, text: "PJ's #1 emoji was: 😭 (51x)", type: 'sender', hasInvisibleInk: true },
-  { id: 6, text: "Marco's #1 emoji was: ❤️ (191x)", type: 'recipient', hasInvisibleInk: true },
+// Starburst positions (x, y in %, delay in ms, size in px)
+const STARBURST_POSITIONS = [
+  { x: 15, y: 12, delay: 0, size: 17 },
+  { x: 88, y: 8, delay: 400, size: 19 },
+  { x: 8, y: 35, delay: 800, size: 15 },
+  { x: 92, y: 30, delay: 200, size: 18 },
+  { x: 20, y: 75, delay: 600, size: 20 },
+  { x: 85, y: 70, delay: 300, size: 16 },
+  { x: 10, y: 88, delay: 900, size: 17 },
+  { x: 75, y: 85, delay: 500, size: 19 },
+  { x: 50, y: 5, delay: 700, size: 15 },
+  { x: 95, y: 55, delay: 150, size: 18 },
 ];
 
-// Particle for the invisible ink effect
-interface Particle {
-  x: number;
-  y: number;
-  size: number;
-  opacity: number;
-  velocityX: number;
-  velocityY: number;
-  baseX: number;
-  baseY: number;
-}
+// Text lines to animate in sequence
+// textOffset: negative = shift left, positive = shift right (away from bubble tail)
+// align: 'left' for received (grey), 'right' for sent (blue), 'center' for title
+// Bubble dimensions: 175x65 (scaled down 2x from 350x130)
+const BUBBLE_WIDTH = 175;
+const BUBBLE_HEIGHT = 65;
+const CONTAINER_WIDTH = 280; // Width of the message container for alignment
+const TEXT_LINES = [
+  { text: 'We lived.', isTitle: false, bubble: '/images/imessage/we-lived-bubble.svg', textColor: '#FFFFFF', textOffset: -8, align: 'right' as const },
+  { text: 'We laughed.', isTitle: false, bubble: '/images/imessage/we-laughed-bubble.svg', textColor: '#000000', textOffset: 11, align: 'left' as const },
+  { text: 'We yapped.', isTitle: false, bubble: '/images/imessage/we-yapped-bubble.svg', textColor: '#FFFFFF', textOffset: -8, align: 'right' as const },
+  { text: "And we love a good yap session via text. Let's look back at our year according to iMessage...", isTitle: true, bubble: null, textColor: '#EFF1ED', textOffset: 0, align: 'center' as const },
+];
 
-// Invisible ink bubble component
-function InvisibleInkBubble({
-  message,
-  isRevealed,
-  onReveal,
-}: {
-  message: Message;
-  isRevealed: boolean;
-  onReveal: () => void;
-}) {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
+export default function IMessage2Slide({ isActive = false }: IMessage2SlideProps) {
+  const [visibleCount, setVisibleCount] = useState(0);
   const containerRef = useRef<HTMLDivElement>(null);
-  const particlesRef = useRef<Particle[]>([]);
-  const animationRef = useRef<number>(0);
-  const isRevealingRef = useRef(false);
+  const textRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const hasAnimatedRef = useRef(false);
+  const timelineRef = useRef<gsap.core.Timeline | null>(null);
 
-  const bubbleColor = message.type === 'sender' ? '#007AFF' : '#E9E9EB';
-  const textColor = message.type === 'sender' ? '#FFFFFF' : '#000000';
+  // Animation sequence
+  useEffect(() => {
+    if (!isActive || hasAnimatedRef.current) return;
+    hasAnimatedRef.current = true;
 
-  // Initialize particles - sparse cloud-like fairy dust
-  const initParticles = useCallback(() => {
-    if (!containerRef.current) return;
+    const tl = gsap.timeline();
+    timelineRef.current = tl;
 
-    const rect = containerRef.current.getBoundingClientRect();
-    const width = rect.width;
-    const height = rect.height;
-    const particles: Particle[] = [];
+    // Animate each text line in sequence
+    TEXT_LINES.forEach((_, index) => {
+      // Show this text element
+      tl.call(() => setVisibleCount(index + 1));
 
-    // Padding from edges
-    const paddingX = 12;
-    const paddingY = 8;
-    const innerWidth = width - paddingX * 2;
-    const innerHeight = height - paddingY * 2;
-
-    // Sparse cloud-like distribution
-    const particleCount = Math.floor((innerWidth * innerHeight) / 40);
-
-    for (let i = 0; i < particleCount; i++) {
-      // Use gaussian-like distribution for cloud effect (center-weighted)
-      const randomX = (Math.random() + Math.random() + Math.random()) / 3;
-      const randomY = (Math.random() + Math.random() + Math.random()) / 3;
-
-      const x = paddingX + randomX * innerWidth;
-      const y = paddingY + randomY * innerHeight;
-
-      particles.push({
-        x,
-        y,
-        baseX: x,
-        baseY: y,
-        size: 0.5 + Math.random() * 1.5, // Tiny particles (0.5-2px)
-        opacity: 0.3 + Math.random() * 0.5,
-        velocityX: 0,
-        velocityY: 0,
-      });
-    }
-
-    particlesRef.current = particles;
-  }, []);
-
-  // Shimmer animation (hidden state) - white sparkly fairy dust
-  const animateShimmer = useCallback(() => {
-    if (!canvasRef.current || isRevealingRef.current || isRevealed) return;
-
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const time = Date.now() * 0.003;
-
-    // Fill with bubble color to hide text completely
-    ctx.fillStyle = bubbleColor;
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-    // Draw tiny white sparkles
-    particlesRef.current.forEach((particle, i) => {
-      // Subtle movement based on noise-like pattern
-      const offsetX = Math.sin(time + i * 0.1) * 1.5;
-      const offsetY = Math.cos(time + i * 0.15) * 1.5;
-      // Sparkle effect - particles twinkle in and out
-      const twinkle = Math.sin(time * 3 + i * 0.5) * 0.5 + 0.5;
-      const shimmerOpacity = particle.opacity * twinkle;
-
-      ctx.beginPath();
-      ctx.arc(
-        particle.baseX + offsetX,
-        particle.baseY + offsetY,
-        particle.size,
-        0,
-        Math.PI * 2
+      // Animate the new text sliding up from bottom to center
+      tl.fromTo(
+        textRefs.current[index],
+        {
+          y: '100vh',
+          opacity: 1,
+        },
+        {
+          y: 0,
+          duration: 0.4,
+          ease: EASING.stopMotion,
+        },
+        index === 0 ? 0 : '+=0' // First one starts immediately, others follow
       );
-      // White sparkles with slight glow
-      ctx.fillStyle = `rgba(255, 255, 255, ${shimmerOpacity})`;
-      ctx.fill();
-    });
 
-    animationRef.current = requestAnimationFrame(animateShimmer);
-  }, [isRevealed, bubbleColor]);
+      // If there are previous texts, move them up to make room
+      if (index > 0) {
+        // Move all previous texts up simultaneously with the new one entering
+        for (let i = 0; i < index; i++) {
+          tl.to(
+            textRefs.current[i],
+            {
+              y: `-=${getOffsetForIndex(index, i)}`,
+              duration: 0.4,
+              ease: EASING.stopMotion,
+            },
+            '<' // Start at same time as the new text animation
+          );
+        }
+      }
 
-  // Reveal animation (particles disperse) - background fades, white sparkles fly out
-  const bgOpacityRef = useRef(1);
-
-  const animateReveal = useCallback(() => {
-    if (!canvasRef.current) return;
-
-    const canvas = canvasRef.current;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    let allGone = true;
-
-    // Fade out the background
-    bgOpacityRef.current = Math.max(0, bgOpacityRef.current - 0.08);
-
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-    // Draw fading background
-    if (bgOpacityRef.current > 0) {
-      ctx.globalAlpha = bgOpacityRef.current;
-      ctx.fillStyle = bubbleColor;
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-      ctx.globalAlpha = 1;
-    }
-
-    particlesRef.current.forEach((particle) => {
-      // Apply velocity
-      particle.x += particle.velocityX;
-      particle.y += particle.velocityY;
-      particle.opacity -= 0.03;
-
-      if (particle.opacity > 0) {
-        allGone = false;
-        ctx.beginPath();
-        ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(255, 255, 255, ${particle.opacity})`;
-        ctx.fill();
+      // Add pause after each text (except the last one)
+      if (index < TEXT_LINES.length - 1) {
+        tl.addPause('+=0.4');
+        // Resume after pause
+        tl.call(() => {}, [], '+=0');
       }
     });
 
-    if (!allGone || bgOpacityRef.current > 0) {
-      animationRef.current = requestAnimationFrame(animateReveal);
+    // Auto-resume pauses after delay
+    const resumeTimeline = () => {
+      if (timelineRef.current && timelineRef.current.paused()) {
+        timelineRef.current.resume();
+      }
+    };
+
+    // Set up intervals to resume the timeline after each pause
+    const pauseDelay = 400; // 0.4s
+    const animDuration = 400; // rough animation duration
+
+    const timeouts: NodeJS.Timeout[] = [];
+    for (let i = 1; i < TEXT_LINES.length; i++) {
+      const delay = (animDuration + pauseDelay) * i;
+      timeouts.push(setTimeout(resumeTimeline, delay));
     }
-  }, [bubbleColor]);
-
-  // Handle tap to reveal
-  const handleTap = () => {
-    if (!message.hasInvisibleInk || isRevealed || isRevealingRef.current) return;
-
-    isRevealingRef.current = true;
-    bgOpacityRef.current = 1; // Reset background opacity for reveal animation
-
-    // Haptic feedback
-    if (navigator.vibrate) {
-      navigator.vibrate(50);
-    }
-
-    // Calculate center for explosion
-    const canvas = canvasRef.current;
-    if (canvas) {
-      const centerX = canvas.width / 2;
-      const centerY = canvas.height / 2;
-
-      // Give particles velocity away from center
-      particlesRef.current.forEach((particle) => {
-        const dx = particle.x - centerX;
-        const dy = particle.y - centerY;
-        const distance = Math.sqrt(dx * dx + dy * dy) || 1;
-        const speed = 4 + Math.random() * 6;
-
-        particle.velocityX = (dx / distance) * speed;
-        particle.velocityY = (dy / distance) * speed;
-      });
-    }
-
-    // Cancel shimmer and start reveal
-    cancelAnimationFrame(animationRef.current);
-    animateReveal();
-
-    // Mark as revealed after animation
-    setTimeout(() => {
-      onReveal();
-    }, 400);
-  };
-
-  // Setup canvas and start animation
-  useEffect(() => {
-    if (!message.hasInvisibleInk || isRevealed) return;
-
-    const canvas = canvasRef.current;
-    const container = containerRef.current;
-    if (!canvas || !container) return;
-
-    // Set canvas size
-    const rect = container.getBoundingClientRect();
-    canvas.width = rect.width;
-    canvas.height = rect.height;
-
-    initParticles();
-    animateShimmer();
 
     return () => {
-      cancelAnimationFrame(animationRef.current);
+      timeouts.forEach(clearTimeout);
+      tl.kill();
     };
-  }, [message.hasInvisibleInk, isRevealed, initParticles, animateShimmer]);
+  }, [isActive]);
 
-  // Re-cover animation when resetting
+  // Reset when leaving slide
   useEffect(() => {
-    if (!message.hasInvisibleInk) return;
+    if (!isActive && hasAnimatedRef.current) {
+      hasAnimatedRef.current = false;
+      setVisibleCount(0);
 
-    if (!isRevealed && isRevealingRef.current) {
-      // Reset state
-      isRevealingRef.current = false;
-      bgOpacityRef.current = 1;
-      initParticles();
-      animateShimmer();
+      // Reset all text positions
+      textRefs.current.forEach((ref) => {
+        if (ref) {
+          gsap.set(ref, { y: '100vh', opacity: 1 });
+        }
+      });
+
+      if (timelineRef.current) {
+        timelineRef.current.kill();
+        timelineRef.current = null;
+      }
     }
-  }, [isRevealed, message.hasInvisibleInk, initParticles, animateShimmer]);
-
-  const isSender = message.type === 'sender';
+  }, [isActive]);
 
   return (
     <div
-      className={`flex ${isSender ? 'justify-end' : 'justify-start'} w-full px-4`}
+      ref={containerRef}
+      className="absolute inset-0 flex flex-col items-center justify-center overflow-hidden"
     >
-      <div
-        ref={containerRef}
-        className="relative max-w-[80%] cursor-pointer"
-        onClick={handleTap}
-      >
-        {/* Bubble */}
+      {/* Scattered starburst animations */}
+      {STARBURST_POSITIONS.map((star, index) => (
         <div
-          className="rounded-[18px] px-3 py-[6px]"
-          style={{ backgroundColor: bubbleColor }}
+          key={index}
+          className="absolute"
+          style={{
+            left: `${star.x}%`,
+            top: `${star.y}%`,
+            transform: 'translate(-50%, -50%)',
+            zIndex: 0,
+          }}
         >
-          <p
+          <Starburst
+            size={star.size}
+            duration={1500}
+            delay={star.delay}
+            loop={true}
+            color="#FBCC23"
+          />
+        </div>
+      ))}
+
+      {/* Text container - fixed width for message alignment */}
+      <div className="flex flex-col gap-1" style={{ width: CONTAINER_WIDTH }}>
+        {TEXT_LINES.map((line, index) => (
+          <div
+            key={index}
+            ref={(el) => { textRefs.current[index] = el; }}
+            className="flex"
             style={{
-              fontFamily: '-apple-system, BlinkMacSystemFont, "SF Pro", system-ui, sans-serif',
-              fontSize: '17px',
-              fontWeight: 400,
-              letterSpacing: '-0.024em',
-              lineHeight: '1.3em',
-              color: textColor,
-              margin: 0,
-              whiteSpace: 'pre-wrap',
+              opacity: visibleCount > index ? 1 : 0,
+              transform: 'translateY(100vh)',
+              justifyContent: line.align === 'right' ? 'flex-end' : line.align === 'left' ? 'flex-start' : 'center',
             }}
           >
-            {message.text}
-          </p>
-        </div>
-
-        {/* Invisible ink overlay */}
-        {message.hasInvisibleInk && !isRevealed && (
-          <canvas
-            ref={canvasRef}
-            className="absolute inset-0 rounded-[18px] pointer-events-none"
-            style={{ zIndex: 10 }}
-          />
-        )}
-      </div>
-    </div>
-  );
-}
-
-export default function IMessage2Slide({ isActive = false }: IMessage2SlideProps) {
-  const [revealedMessages, setRevealedMessages] = useState<Set<number>>(new Set());
-  const [hasEntered, setHasEntered] = useState(false);
-  const wasActiveRef = useRef(isActive);
-  const bubblesRef = useRef<(HTMLDivElement | null)[]>([]);
-
-  // Progressive reveal animation when entering the slide
-  useEffect(() => {
-    if (isActive && !hasEntered) {
-      setHasEntered(true);
-
-      // Animate each bubble with staggered delay
-      bubblesRef.current.forEach((bubble, index) => {
-        if (bubble) {
-          gsap.fromTo(
-            bubble,
-            {
-              opacity: 0,
-              filter: 'blur(10px)',
-              y: 20,
-            },
-            {
-              opacity: 1,
-              filter: 'blur(0px)',
-              y: 0,
-              duration: 0.4,
-              delay: index * 0.1,
-              ease: 'power2.out',
-            }
-          );
-        }
-      });
-    }
-  }, [isActive, hasEntered]);
-
-  // Subtle float animation for bubbles
-  useEffect(() => {
-    if (!hasEntered) return;
-
-    const animations: gsap.core.Tween[] = [];
-
-    bubblesRef.current.forEach((bubble, index) => {
-      if (bubble) {
-        const floatY = 3 + Math.random() * 2;
-        const duration = 2.5 + Math.random() * 1;
-        const delay = index * 0.2;
-
-        const anim = gsap.to(bubble, {
-          y: floatY,
-          duration,
-          delay,
-          ease: 'sine.inOut',
-          yoyo: true,
-          repeat: -1,
-        });
-        animations.push(anim);
-      }
-    });
-
-    return () => {
-      animations.forEach((anim) => anim.kill());
-    };
-  }, [hasEntered]);
-
-  // Reset revealed messages and entrance state when leaving the slide
-  useEffect(() => {
-    if (wasActiveRef.current && !isActive) {
-      // Leaving the slide - reset after a short delay for re-cover animation
-      const timeout = setTimeout(() => {
-        setRevealedMessages(new Set());
-        setHasEntered(false);
-        // Reset bubble opacity for next entrance
-        bubblesRef.current.forEach((bubble) => {
-          if (bubble) {
-            gsap.set(bubble, { opacity: 0, filter: 'blur(10px)', y: 20 });
-          }
-        });
-      }, 300);
-      return () => clearTimeout(timeout);
-    }
-    wasActiveRef.current = isActive;
-  }, [isActive]);
-
-  const handleReveal = (messageId: number) => {
-    setRevealedMessages((prev) => new Set([...prev, messageId]));
-  };
-
-  return (
-    <div className="absolute inset-0 flex flex-col items-center py-8">
-      {/* Header */}
-      <div className="text-center mt-8 mb-6">
-        <p
-          style={{
-            fontFamily: 'var(--font-geist-mono)',
-            fontSize: '18px',
-            fontWeight: 500,
-            letterSpacing: '-0.06em',
-            lineHeight: '1.25em',
-            color: '#23231A',
-            marginBottom: '4px',
-          }}
-        >
-          We lived. We laughed. We yapped.
-        </p>
-        <h1
-          style={{
-            fontFamily: 'var(--font-geist-sans)',
-            fontSize: '40px',
-            fontWeight: 500,
-            letterSpacing: '-0.04em',
-            lineHeight: '1.125em',
-            color: '#23231A',
-            margin: 0,
-          }}
-        >
-          iMessage wrapped
-        </h1>
-      </div>
-
-      {/* Message bubbles */}
-      <div className="flex flex-col justify-center gap-3 flex-1 w-full">
-        {MESSAGES.map((message, index) => (
-          <div
-            key={message.id}
-            ref={(el) => { bubblesRef.current[index] = el; }}
-            style={{ opacity: 0 }}
-          >
-            <InvisibleInkBubble
-              message={message}
-              isRevealed={revealedMessages.has(message.id)}
-              onReveal={() => handleReveal(message.id)}
-            />
+            {line.isTitle ? (
+              <h1
+                style={{
+                  fontFamily: 'var(--font-geist-sans)',
+                  fontSize: '28px',
+                  fontWeight: 500,
+                  letterSpacing: '-0.04em',
+                  lineHeight: '1.25em',
+                  color: line.textColor,
+                  margin: 0,
+                  textAlign: 'center',
+                  maxWidth: '320px',
+                }}
+              >
+                {line.text}
+              </h1>
+            ) : (
+              <div className="relative" style={{ width: BUBBLE_WIDTH, height: BUBBLE_HEIGHT }}>
+                {/* Bubble background */}
+                <Image
+                  src={line.bubble!}
+                  alt=""
+                  width={BUBBLE_WIDTH}
+                  height={BUBBLE_HEIGHT}
+                  className="absolute inset-0"
+                  priority
+                />
+                {/* Text overlay */}
+                <span
+                  className="absolute inset-0 flex items-center justify-center"
+                  style={{
+                    fontFamily: 'var(--font-vt323)',
+                    fontSize: '30px',
+                    fontWeight: 500,
+                    lineHeight: '0.78em',
+                    color: line.textColor,
+                    textAlign: 'center',
+                    transform: `translateX(${line.textOffset}px)`,
+                  }}
+                >
+                  {line.text}
+                </span>
+              </div>
+            )}
           </div>
         ))}
       </div>
     </div>
   );
+}
+
+// Calculate how much to offset previous texts when new one enters
+function getOffsetForIndex(newIndex: number, existingIndex: number): number {
+  // Bubble elements are 65px tall + 4px gap
+  const bubbleHeight = 69;
+  // Title is smaller (~45px + gap)
+  const titleHeight = 49;
+
+  // When the title (index 3) enters, use title height
+  // Otherwise use bubble height
+  if (newIndex === 3) {
+    return titleHeight;
+  }
+  return bubbleHeight;
 }

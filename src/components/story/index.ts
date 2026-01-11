@@ -2,6 +2,7 @@ export { default as StoryContainer } from './StoryContainer';
 export type { SlideConfig } from './StoryContainer';
 export { default as Counter } from './Counter';
 export { default as EndScreen } from './EndScreen';
+export { default as AudioToggle } from './AudioToggle';
 
 // Slide templates
 export { default as IntroSlide } from './slides/IntroSlide';
@@ -13,11 +14,17 @@ export { default as ListSlide } from './slides/ListSlide';
 export { default as FinaleSlide } from './slides/FinaleSlide';
 export { default as WeddingCarouselSlide } from './slides/WeddingCarouselSlide';
 export { default as TravelQuizSlide } from './slides/TravelQuizSlide';
+export { default as GamingIntroSlide } from './slides/GamingIntroSlide';
 export { default as GamingSlide } from './slides/GamingSlide';
 export { default as MessagingIntroSlide } from './slides/MessagingIntroSlide';
 export { default as MoviesSlide } from './slides/MoviesSlide';
 export { default as MovieSuperlativeSlide } from './slides/MovieSuperlativeSlide';
 export { default as DaysSlide } from './slides/DaysSlide';
+export { default as DaysSlide2 } from './slides/DaysSlide2';
 export { default as LoveSlide } from './slides/LoveSlide';
 export { default as WeddingsSlide } from './slides/WeddingsSlide';
 export { default as IMessage2Slide } from './slides/IMessage2Slide';
+export { default as IMessage3Slide } from './slides/IMessage3Slide';
+export { default as IMessageBubblesSlide } from './slides/IMessageBubblesSlide';
+export { default as IMessageBubblesSlide2 } from './slides/IMessageBubblesSlide2';
+export { default as IMessageBubblesSlide3 } from './slides/IMessageBubblesSlide3';

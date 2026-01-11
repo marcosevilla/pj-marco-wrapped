@@ -334,7 +334,7 @@ export default function MessagingIntroSlide({ isActive = false }: MessagingIntro
               <div
                 className="rounded-lg flex items-center justify-between px-4 py-3"
                 style={{
-                  backgroundColor: '#272727',
+                  backgroundColor: '#141414',
                   width: showBars ? '88%' : '0%',
                   transition: 'width 0.8s cubic-bezier(0.4, 0, 0.2, 1) 0.15s',
                   minHeight: '72px',

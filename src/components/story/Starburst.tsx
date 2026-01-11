@@ -28,7 +28,7 @@ export default function Starburst({
   delay = 0,
   loop = false,
   autoPlay = true,
-  color = '#FB9723',
+  color = '#FBCC23',
   onComplete,
   className = '',
 }: StarburstProps) {
@@ -99,8 +99,8 @@ export default function Starburst({
           backgroundSize: 'contain',
           backgroundPosition: 'center',
           backgroundRepeat: 'no-repeat',
-          // CSS filter to change black to orange (#FB9723)
-          filter: 'brightness(0) saturate(100%) invert(58%) sepia(89%) saturate(491%) hue-rotate(347deg) brightness(99%) contrast(97%)',
+          // CSS filter to change black to yellow (#FBCC23)
+          filter: 'brightness(0) saturate(100%) invert(85%) sepia(47%) saturate(1000%) hue-rotate(357deg) brightness(103%) contrast(97%)',
         }}
       />
     </div>

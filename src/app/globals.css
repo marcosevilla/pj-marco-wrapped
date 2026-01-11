@@ -65,7 +65,7 @@
      DESIGN SYSTEM - Background
      =========================================== */
   --bg-primary: #EFEFEA;
-  --bg-dark: #272727;
+  --bg-dark: #141414;
 
   /* ===========================================
      DESIGN SYSTEM - Dark Theme Text Colors
@@ -73,6 +73,12 @@
   --text-on-dark-primary: #EFEFEA;
   --text-on-dark-secondary: rgba(239, 239, 234, 0.85);
   --text-on-dark-tertiary: rgba(239, 239, 234, 0.6);
+
+  /* ===========================================
+     DESIGN SYSTEM - Accent Colors
+     =========================================== */
+  --accent-orange: #FB9723;
+  --accent-yellow: #FBCC23;
 
   /* ===========================================
      DESIGN SYSTEM - Button Colors

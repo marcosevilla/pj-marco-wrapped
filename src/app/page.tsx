@@ -3,20 +3,21 @@
 import {
   StoryContainer,
   IntroSlide,
-  TitleSlide,
-  StatSlide,
-  PhotoSlide,
   FinaleSlide,
   TravelQuizSlide,
+  GamingIntroSlide,
   GamingSlide,
-  IMessageIntroSlide,
-  MessagingIntroSlide,
   MoviesSlide,
   MovieSuperlativeSlide,
   DaysSlide,
+  DaysSlide2,
   LoveSlide,
   WeddingsSlide,
   IMessage2Slide,
+  IMessage3Slide,
+  IMessageBubblesSlide,
+  IMessageBubblesSlide2,
+  IMessageBubblesSlide3,
 } from '@/components/story';
 import type { SlideConfig } from '@/components/story';
 
@@ -25,12 +26,17 @@ export default function Home() {
     {
       id: 'intro',
       component: <IntroSlide />,
-      backgroundColor: '#272727',
+      backgroundColor: '#141414',
     },
     {
       id: 'stat-days',
       component: <DaysSlide />,
-      backgroundColor: '#272727',
+      backgroundColor: '#141414',
+    },
+    {
+      id: 'stat-days-2',
+      component: <DaysSlide2 />,
+      backgroundColor: '#141414',
     },
     {
       id: 'love',
@@ -45,30 +51,40 @@ export default function Home() {
     {
       id: 'imessage-2',
       component: <IMessage2Slide />,
-      backgroundColor: '#FFFFFF',
+      backgroundColor: '#141414',
     },
     {
-      id: 'messaging-intro',
-      component: <MessagingIntroSlide />,
+      id: 'imessage-bubbles',
+      component: <IMessageBubblesSlide />,
+      backgroundColor: '#141414',
+    },
+    {
+      id: 'imessage-bubbles-2',
+      component: <IMessageBubblesSlide2 />,
+      backgroundColor: '#141414',
+    },
+    {
+      id: 'imessage-3',
+      component: <IMessage3Slide />,
+      backgroundColor: '#141414',
+    },
+    {
+      id: 'imessage-bubbles-3',
+      component: <IMessageBubblesSlide3 />,
+      backgroundColor: '#141414',
     },
     {
       id: 'travel-quiz',
       component: <TravelQuizSlide />,
     },
     {
-      id: 'gaming',
-      component: <GamingSlide />,
+      id: 'gaming-intro',
+      component: <GamingIntroSlide />,
+      backgroundColor: '#141414',
     },
     {
-      id: 'travel-photo',
-      component: (
-        <PhotoSlide
-          imageSrc=""
-          caption="Our favorite destination"
-          subcaption="Placeholder • 2025"
-          backgroundClass="bg-travel"
-        />
-      ),
+      id: 'gaming',
+      component: <GamingSlide />,
     },
     {
       id: 'movies',
@@ -79,31 +95,14 @@ export default function Home() {
       component: <MovieSuperlativeSlide />,
     },
     {
-      id: 'relationship-title',
-      component: (
-        <TitleSlide
-          title="Us"
-          subtitle="Together in 2025"
-          year="❤️"
-          backgroundClass="bg-relationship"
-        />
-      ),
-    },
-    {
       id: 'finale',
       component: (
         <FinaleSlide
-          headline="Here's to 2026"
-          message="Another year of adventures, laughter, and love. I'm so proud of us and everything we've built together. Can't wait to see what next year brings."
-          signature="— With all my love, Marco"
-          backgroundClass="bg-finale"
+          headline="To my forever man..."
+          message="I'm so proud of us for how we've grown in 2025. With our milestones: from our families meeting, finally going to Australia, Miss Kathy Kim, and making it through EIGHT weddings in a year. What a year!!! Here's to many more adventures and growth in 2026."
+          signature="— Love you always, Marco"
         />
       ),
-    },
-    {
-      id: 'imessage',
-      component: <IMessageIntroSlide />,
-      backgroundColor: '#272727',
     },
   ];
 
