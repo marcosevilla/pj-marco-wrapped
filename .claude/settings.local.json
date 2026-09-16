@@ -30,7 +30,19 @@
       "Bash(git push:*)",
       "Bash(gh auth:*)",
       "WebFetch(domain:www.figma.com)",
-      "Bash(git add:*)"
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(brew install:*)",
+      "Bash(/tmp/gh/gh_2.63.2_macOS_arm64/bin/gh auth login:*)",
+      "Bash(/tmp/gh/gh_2.63.2_macOS_arm64/bin/gh auth setup-git:*)",
+      "Bash(npm create:*)",
+      "Bash(for i in 1 2 3 4 5 6)",
+      "Bash(do curl -s -o /dev/null -w \"banana$i.png: %{http_code}\\\\n\" \"http://localhost:5173/assets/bananas/banana$i.png\")",
+      "Bash(do curl -s -o /dev/null -w \"gift$i.png: %{http_code}\\\\n\" \"http://localhost:5173/assets/gifts/gift$i.png\")",
+      "Bash(mdls:*)",
+      "Bash(for f in *.DNG)",
+      "Bash(do mdls -name kMDItemContentCreationDate \"$f\")",
+      "WebFetch(domain:github.com)"
     ]
   }
 }
